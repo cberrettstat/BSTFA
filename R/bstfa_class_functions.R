@@ -85,13 +85,13 @@ plot.bstfa <- function(x, ..., plot.param='beta', type='map', location=1, loadin
   
   if(type=="map"){
     if(!plot.param %in% c("beta", "mu", "lambda")){stop("This type of plot requires a plot.param to be one of 'beta', 'mu', or 'lambda'.")}
-     m <- map_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean', ...)
+     print(map_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean', ...))
   }
-  
-  
+
+
   if(type=="basic"){
     if(plot.param != "beta" | plot.param != "mu" | plot.param != "lambda"){stop("This type of plot requires a plot.param to be one of 'beta', 'mu', or 'lambda'.")}
-    m <- plot_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean')
+    print(plot_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean'))
   }
   
   if(type=="location"){
@@ -172,6 +172,206 @@ print.bstfa <- function(x, ...){
   
 }
 
+
+
+### Internal helpers for the S3 methods below
+
+# Consecutive blocks of 1:n, so draws are processed in chunks
+.bstfa_chunks <- function(n, size=200){
+  split(seq_len(n), ceiling(seq_len(n)/size))
+}
+
+# Keep only the posterior draws in idx, as plain matrices, so predictBSTFA() can be reused
+.bstfa_subset_draws <- function(out, idx){
+  out$draws <- length(idx)
+  for(nm in c("mu", "beta", "xi", "F.tilde", "Lambda.tilde", "sig2")){
+    if(length(dim(out[[nm]])) == 2){
+      out[[nm]] <- as.matrix(out[[nm]])[idx, , drop=FALSE]
+    }
+  }
+  out
+}
+
+# Posterior draws of the mean function (no residual noise), in c(ymat) order
+.bstfa_mean_draws <- function(out, idx=seq_len(out$draws)){
+  as.matrix(predictBSTFA(.bstfa_subset_draws(out, idx), type='all', pred.int=FALSE))
+}
+
+# Observed values in c(ymat) order, with NA where the observation is missing
+.bstfa_observed <- function(out){
+  ifelse(out$missing, NA, out$y)
+}
+
+# Dates by stations dimnames for n.times by n.locs matrices
+.bstfa_dimnames <- function(out){
+  list(if(is.null(out$dates)) NULL else as.character(out$dates), rownames(out$coords))
+}
+
+
+#' Posterior mean fitted values for 'bstfa' Objects
+#'
+#' This function returns the posterior mean of the fitted mean function (spatial mean, linear trend, seasonal component, and factor-loading product) at each date and location.  Residual noise is not included.
+#' @param object A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns A matrix of size \code{n.times} by \code{n.locs} with dates as row names and station names as column names.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' head(fitted(out.sim))
+#' @export
+fitted.bstfa <- function(object, ...){
+
+  fit.sum <- 0
+  for(idx in .bstfa_chunks(object$draws)){
+    fit.sum <- fit.sum + rowSums(.bstfa_mean_draws(object, idx))
+  }
+  fit <- matrix(fit.sum/object$draws, nrow=object$n.times, ncol=object$n.locs)
+  dimnames(fit) <- .bstfa_dimnames(object)
+  fit
+
+}
+
+
+#' Residuals for 'bstfa' Objects
+#'
+#' This function returns the observed values minus the posterior mean fitted values from \code{fitted()}.
+#' @param object A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns A matrix of size \code{n.times} by \code{n.locs}.  Entries for missing observations are \code{NA}.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' head(residuals(out.sim))
+#' @export
+residuals.bstfa <- function(object, ...){
+
+  obs <- matrix(.bstfa_observed(object), nrow=object$n.times, ncol=object$n.locs,
+                dimnames=.bstfa_dimnames(object))
+  obs - fitted.bstfa(object)
+
+}
+
+
+#' Residual standard deviation for 'bstfa' Objects
+#'
+#' This function returns the posterior mean of the residual standard deviation, \code{mean(sqrt(sig2))}, the same quantity reported by \code{summary()}.
+#' @param object A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns A numeric scalar.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' sigma(out.sim)
+#' @export
+sigma.bstfa <- function(object, ...){
+
+  mean(sqrt(as.numeric(object$sig2)))
+
+}
+
+
+#' Log-likelihood for 'bstfa' Objects
+#'
+#' This function returns the posterior mean of the log-likelihood of the observed (non-missing) values, averaged over all saved draws.  The \code{df} attribute is \code{NA} because the effective number of parameters is not defined for this Bayesian model, so \code{AIC()} and \code{BIC()} return \code{NA}.  For pointwise log-likelihood values, use \code{computeLogLik()}.
+#' @param object A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns An object of class \code{'logLik'}.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' logLik(out.sim)
+#' @export
+logLik.bstfa <- function(object, ...){
+
+  obs <- which(!object$missing)
+  y <- as.numeric(object$y)[obs]
+  sig <- sqrt(as.numeric(object$sig2))
+  ll.draws <- unlist(lapply(.bstfa_chunks(object$draws), function(idx){
+    fit <- .bstfa_mean_draws(object, idx)[obs, , drop=FALSE]
+    colSums(dnorm(y - fit, mean=0, sd=rep(sig[idx], each=length(obs)), log=TRUE))
+  }))
+  structure(mean(ll.draws), df=NA_real_, nobs=length(obs), class="logLik")
+
+}
+
+
+#' Deviance for 'bstfa' Objects
+#'
+#' This function returns the posterior mean deviance, \code{-2 * logLik(object)}, as in Spiegelhalter et al. (2002), computed over the observed values.
+#' @param object A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns A numeric scalar.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' deviance(out.sim)
+#' @export
+deviance.bstfa <- function(object, ...){
+
+  -2 * as.numeric(logLik.bstfa(object))
+
+}
+
+
+#' Number of observations for 'bstfa' Objects
+#'
+#' This function returns the number of non-missing observations used to fit the model.
+#' @param object A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns An integer scalar.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' nobs(out.sim)
+#' @export
+nobs.bstfa <- function(object, ...){
+
+  sum(!object$missing)
+
+}
+
+
+#' Predictions for 'bstfa' Objects
+#'
+#' This function is a thin wrapper around \code{predictBSTFA()}.  With \code{newdata=NULL} (default), it predicts at all observed locations.  With \code{newdata} an integer vector of observed location indices, it predicts at those locations.  With \code{newdata} an n by 2 matrix of longitude-latitude coordinates, it predicts at new locations.
+#' @param object A bstfa object.
+#' @param newdata Optional integer vector of observed location indices, or a matrix of new coordinates.  See above.
+#' @param type One of \code{all}, \code{mean} (default), \code{median}, \code{ub}, or \code{lb}.  See \code{predictBSTFA()}.
+#' @param ci.level If \code{type='lb'} or \code{'ub'}, the percentiles for the posterior interval.
+#' @param new_x If the original model included covariates \code{x}, include the same covariates for prediction at new locations.
+#' @param pred.int Logical scalar indicating whether to include additional uncertainty for posterior predictive intervals.  Default is \code{FALSE}.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns A matrix or vector of predicted values.  See \code{predictBSTFA()}.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' predict(out.sim, newdata=1:2)
+#' @export
+predict.bstfa <- function(object, newdata=NULL, type='mean', ci.level=c(0.025, 0.975),
+                          new_x=NULL, pred.int=FALSE, ...){
+
+  predictBSTFA(out=object, location=newdata, type=type, ci.level=ci.level,
+               new_x=new_x, pred.int=pred.int)
+
+}
+
+
+#' Posterior predictive simulation for 'bstfa' Objects
+#'
+#' This function draws \code{nsim} posterior predictive data sets.  Each simulation uses a posterior draw sampled uniformly with replacement, adds Gaussian noise with that draw's residual variance to its mean function, and covers all \code{n.times*n.locs} entries, including originally missing ones.
+#' @param object A bstfa object.
+#' @param nsim Number of simulated data sets.  Default is \code{1}.
+#' @param seed Optional integer passed to \code{set.seed()} before simulating.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns A data frame with \code{n.times*n.locs} rows, ordered as \code{c(ymat)}, and \code{nsim} columns named \code{sim_1}, ..., \code{sim_nsim}.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' simulate(out.sim, nsim=2, seed=4187)
+#' @export
+simulate.bstfa <- function(object, nsim=1, seed=NULL, ...){
+
+  if(!is.null(seed)){set.seed(seed)}
+  idx <- sample.int(object$draws, nsim, replace=TRUE)
+  mu <- .bstfa_mean_draws(object, idx)
+  sig <- sqrt(as.numeric(object$sig2)[idx])
+  sims <- as.data.frame(mu + matrix(rnorm(length(mu), 0, rep(sig, each=nrow(mu))), nrow=nrow(mu)))
+  names(sims) <- paste0("sim_", seq_len(nsim))
+  sims
+
+}
 
 
 #' Coefficients for 'bstfa' Object
