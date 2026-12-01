@@ -65,12 +65,12 @@ summary.bstfa <- function(object, ...){
 #' This function calls appropriate plotting functions for different bstfa parameters. For more control over specific plotting features, use \code{plot_spatial_param}, \code{plot_factor}, \code{plot_annual}, \code{plot_location}, and \code{map_spatial_param}. 
 #' @param x A bstfa object.
 #' @param ... Additional arguments passed to or from other methods.
-#' @param plot.param Parameter to plot: one of 'mu', 'beta', 'lambda', 'xi', 'annual', or 'factors'.
+#' @param plot.param Parameter to plot for \code{type='map'} or \code{type='basic'}: one of 'mu', 'beta', or 'lambda'.  Default is 'beta'.
 #' @param type One of 'map' (default; see \code{map_spatial_param}), 'basic' (see \code{plot_spatial_param}), 'location' (see \code{plot_location}), 'annual' (see \code{plot_annual}), or 'factor' (see \code{plot_factor}).
 #' @param location If \code{type='annual'} or \code{type='location'}, either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.
 #' @param loadings If \code{plot.param='lambda'}, an integer indicating which factor loading to plot.
 #' @param factor If \code{type='factor'}, an integer or vector of integers specifying which factor(s) to plot.
-#' @returns A plot of the selected parameter or variable.  
+#' @returns A plot of the selected parameter or variable.  If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.  
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' plot(out.sim, fine=25)
@@ -83,14 +83,20 @@ plot.bstfa <- function(x, ..., plot.param='beta', type='map', location=1, loadin
   if(plot.param=="mu"){var.to.plot <- "mean"}
   if(plot.param=="lambda"){var.to.plot <- "loading"}
   
-  if(type=="map"){
+  if(type %in% c("map", "basic")){
     if(!plot.param %in% c("beta", "mu", "lambda")){stop("This type of plot requires a plot.param to be one of 'beta', 'mu', or 'lambda'.")}
-     print(map_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean', ...))
+    if(!.bstfa_param_available(out, plot.param)){
+      note <- .bstfa_unavailable_note(plot.param)
+      message(note)
+      return(invisible(note))
+    }
   }
 
+  if(type=="map"){
+    print(map_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean', ...))
+  }
 
   if(type=="basic"){
-    if(plot.param != "beta" | plot.param != "mu" | plot.param != "lambda"){stop("This type of plot requires a plot.param to be one of 'beta', 'mu', or 'lambda'.")}
     print(plot_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean'))
   }
   
@@ -149,7 +155,7 @@ print.bstfa <- function(x, ...){
   paste("An mcmc object of size", out$draws, "by", out$n.factors*out$n.load.bases, "containing posterior draws of the coefficients for the loadings spatial process."),
   paste("An mcmc object of size", out$draws, "by 1 containing posterior draws of the variance of the loadings spatial process."),
   paste("An mcmc object of size", out$draws, "by 1 containing posterior draws of the residual variance of the data."),
-  ifelse(is.null(class(out$y.missing)), 'NULL', paste("A matrix of size", sum(out$missing), "by", out$draws, "containing posterior draws of the missing observations.")),
+  if(is.matrix(out$y.missing)) paste("A matrix of size", sum(out$missing), "by", out$draws, "containing posterior draws of the missing observations.") else "NA",
   paste("A data frame of size", out$iters, "by 6 containing the time it took to sample each parameter for every iteration."),
   paste("A difftime object containing the time the model setup took."),
   "A list containing the matrices used for each modeling process.",  
@@ -175,6 +181,18 @@ print.bstfa <- function(x, ...){
 
 
 ### Internal helpers for the S3 methods below
+
+# Model flag that must be TRUE for each plot.param to exist in the fit
+.bstfa_param_flag <- c(mu="mean", beta="linear", lambda="factors")
+
+.bstfa_param_available <- function(out, plot.param){
+  isTRUE(out[[.bstfa_param_flag[[plot.param]]]])
+}
+
+.bstfa_unavailable_note <- function(plot.param){
+  paste0("Parameter '", plot.param, "' is not available in this model fit, because the model was fit with ",
+         .bstfa_param_flag[[plot.param]], " = FALSE.")
+}
 
 # Consecutive blocks of 1:n, so draws are processed in chunks
 .bstfa_chunks <- function(n, size=200){

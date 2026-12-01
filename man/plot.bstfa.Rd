@@ -19,7 +19,7 @@
 
 \item{...}{Additional arguments passed to or from other methods.}
 
-\item{plot.param}{Parameter to plot: one of 'mu', 'beta', 'lambda', 'xi', 'annual', or 'factors'.}
+\item{plot.param}{Parameter to plot for \code{type='map'} or \code{type='basic'}: one of 'mu', 'beta', or 'lambda'.  Default is 'beta'.}
 
 \item{type}{One of 'map' (default; see \code{map_spatial_param}), 'basic' (see \code{plot_spatial_param}), 'location' (see \code{plot_location}), 'annual' (see \code{plot_annual}), or 'factor' (see \code{plot_factor}).}
 
@@ -30,7 +30,7 @@
 \item{factor}{If \code{type='factor'}, an integer or vector of integers specifying which factor(s) to plot.}
 }
 \value{
-A plot of the selected parameter or variable.
+A plot of the selected parameter or variable.  If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.
 }
 \description{
 This function calls appropriate plotting functions for different bstfa parameters. For more control over specific plotting features, use \code{plot_spatial_param}, \code{plot_factor}, \code{plot_annual}, \code{plot_location}, and \code{map_spatial_param}.
