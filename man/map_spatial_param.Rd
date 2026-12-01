@@ -65,7 +65,7 @@ Deprecated: use \code{plot(out, type = 'map')} instead.
 }
 \examples{
 data(out.sim)
-map_spatial_param(out.sim, parameter='slope', fine=25)
+plot(out.sim, plot.param='beta', type='map', fine=25)
 }
 \author{
 Adam Simpson and Candace Berrett

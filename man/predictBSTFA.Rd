@@ -34,7 +34,7 @@ Deprecated: use \code{predict()} on a 'bstfa' object instead.
 }
 \examples{
 data(out.sim)
-loc1means <- predictBSTFA(out.sim, location=1, pred.int=FALSE)
+loc1means <- predict(out.sim, newdata=1, pred.int=FALSE)
 }
 \author{
 Candace Berrett and Adam Simpson

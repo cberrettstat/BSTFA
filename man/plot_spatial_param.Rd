@@ -44,7 +44,7 @@ Deprecated: use \code{plot(out, type = 'basic')} instead.
 }
 \examples{
 data(out.sim)
-plot_spatial_param(out.sim, parameter='slope')
+plot(out.sim, plot.param='beta', type='basic')
 }
 \author{
 Adam Simpson and Candace Berrett

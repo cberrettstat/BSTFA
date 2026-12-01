@@ -361,6 +361,9 @@ get_draws <- function(out, param){
   param <- match.arg(param, valid)
   x <- out[[param]]
   if(!is.matrix(x)){
+    if(param == "y.missing"){
+      stop("'y.missing' is not stored for this model. It is stored only when save.missing = TRUE and the data contain missing values.")
+    }
     stop(paste0("'", param, "' was not estimated for this model."))
   }
   x
@@ -473,7 +476,11 @@ print.bstfa <- function(x, ...){
   cat("  Components:    ", paste(parts, collapse=", "), "\n", sep="")
   cat("  Spatial bases: ", out$spatial.style, " (", out$n.spatial.bases, ")\n", sep="")
   if(isTRUE(out$factors)){
-    cat("  Loading bases: ", out$load.style, " (", out$n.load.bases, ")\n", sep="")
+    if(is.null(out$n.load.bases)){
+      cat("  Loadings:      Gaussian process\n")
+    }else{
+      cat("  Loading bases: ", out$load.style, " (", out$n.load.bases, ")\n", sep="")
+    }
   }
   cat("  Saved draws:   ", out$draws, " (from ", out$iters, " iterations)\n", sep="")
   cat("  Residual SD:   ", format(sigma(out), digits=3), " (posterior mean)\n", sep="")

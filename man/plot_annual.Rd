@@ -37,7 +37,7 @@ Deprecated: use \code{plot(out, type = 'annual')} instead.
 }
 \examples{
 data(out.sim)
-plot_annual(out.sim, location=1)
+plot(out.sim, type='annual', location=1)
 }
 \author{
 Candace Berrett and Adam Simpson

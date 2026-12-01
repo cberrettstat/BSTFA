@@ -46,7 +46,7 @@ Deprecated: use \code{plot(out, type = 'location')} instead.
 }
 \examples{
 data(out.sim)
-plot_location(out.sim, location=1, pred.int=FALSE)
+plot(out.sim, type='location', location=1, pred.int=FALSE)
 }
 \author{
 Candace Berrett and Adam Simpson

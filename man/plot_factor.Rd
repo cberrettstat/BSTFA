@@ -40,7 +40,7 @@ Deprecated: use \code{plot(out, type = 'factor')} instead.
 }
 \examples{
 data(out.sim)
-plot_factor(out.sim, factor=1:4, together=TRUE)
+plot(out.sim, type='factor', factor=1:4, together=TRUE)
 }
 \author{
 Candace Berrett and Adam Simpson
