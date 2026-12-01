@@ -33,11 +33,10 @@ plot_annual(
 A plot of the annual/seasonal process at \code{location}.
 }
 \description{
-Plot annual/seasonal behavior at a specific location.
+Deprecated: use \code{plot(out, type = 'annual')} instead.
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 plot_annual(out.sim, location=1)
 }
 \author{

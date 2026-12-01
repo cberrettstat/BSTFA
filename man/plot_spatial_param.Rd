@@ -40,11 +40,10 @@ plot_spatial_param(
 A plot of spatially-dependent parameter values for the observed locations.
 }
 \description{
-Plot the spatially-dependent parameter for in-sample locations.
+Deprecated: use \code{plot(out, type = 'basic')} instead.
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 plot_spatial_param(out.sim, parameter='slope')
 }
 \author{

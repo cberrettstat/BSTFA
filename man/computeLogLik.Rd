@@ -21,7 +21,6 @@ Compute log-likelihood
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 loglik <- computeLogLik(out.sim, addthin=2)
 }
 \author{

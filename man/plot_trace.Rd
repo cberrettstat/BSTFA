@@ -31,7 +31,6 @@ Plot trace plots
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 plot_trace(out.sim, parameter='beta', param.range=1)
 }
 \author{

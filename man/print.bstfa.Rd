@@ -9,18 +9,13 @@
 \arguments{
 \item{x}{A bstfa object.}
 
-\item{...}{Additional arguments passed to or from other methods.}
+\item{...}{Additional arguments passed to or from other methods.  Not used.}
 }
 \value{
-A data frame containing the following elements:
-\describe{
-\item{post.mean}{Posterior mean of parameters for each observed location.}
-\item{post.sd}{Posterior standard deviation of parameters for each observed location.}
-\item{post.pgt0}{Posterior probability that the parameter is greater than 0, if relevant.}
-}
+Invisibly, \code{x}.
 }
 \description{
-This function prints the names and properties of a 'bstfa' object.
+This function prints a compact summary of a 'bstfa' object: its dimensions, the model components that were fit, the number of saved draws, and the posterior mean residual standard deviation. Use \code{summary()} for posterior summaries and \code{?bstfa-object} for the elements of the object.
 }
 \examples{
 print(out.sim)

@@ -42,11 +42,10 @@ plot_location(
 A plot of predicted values for \code{location}.
 }
 \description{
-Plot a location's time series of estimated/predicted values.
+Deprecated: use \code{plot(out, type = 'location')} instead.
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 plot_location(out.sim, location=1, pred.int=FALSE)
 }
 \author{

@@ -176,6 +176,11 @@ A bstfa object containing the following elements (any elements that are the same
 \description{
 This function uses MCMC to draw from posterior distributions of a Bayesian spatio-temporal factor analysis model.  All spatial processes use one of Fourier, thin plate spline, or multiresolution basis functions.  The temporally-dependent factors use Fourier bases.  The default values are chosen to work well for many data sets.  Thus, it is possible to use this function using only three arguments: \code{ymat}, \code{dates}, and \code{coords}.  The default number of MCMC iterations is 10000 (saving 5000); however, depending on the number of observations and processes modeled, it may need more draws than this to ensure the posterior draws are representative of the entire posterior distribution space.
 }
+\section{Runtime}{
+
+Runtime grows with \code{iters}, the number of locations, and the number of time points. The vignette reports about 0.02 to 0.12 seconds per iteration for \code{BSTFA()} with 100 to 500 locations, 300 time points, and 8 loading bases, so 10,000 iterations take roughly 3 to 20 minutes. \code{BSTFAfull()} takes about 0.5 to 4 seconds per iteration at the same sizes, so 10,000 iterations take roughly 1 to 12 hours. These timings come from a single machine and will vary. For a new data set, run a short pilot (for example, \code{iters = 500}), time it with \code{system.time()}, and scale the result to the number of iterations you need. Setting \code{save.time = TRUE} records the time spent on each parameter, which \code{compute_summary()} reports.
+}
+
 \examples{
 set.seed(240)
 out <- BSTFA(ymat=out.sim$ymat[1:30,1:10],

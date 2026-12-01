@@ -8,7 +8,7 @@ test_that("S3 methods are registered for bstfa objects", {
 test_that("fitted() matches the posterior mean from predictBSTFA()", {
   fit <- fitted(out.sim)
   expect_equal(dim(fit), c(out.sim$n.times, out.sim$n.locs))
-  expect_equal(c(unname(fit)), unname(predictBSTFA(out.sim, type = "mean")))
+  expect_equal(c(unname(fit)), unname(BSTFA:::.predictBSTFA_impl(out.sim, type = "mean")))
 })
 
 test_that("residuals() are observed minus fitted and NA where missing", {
@@ -35,7 +35,7 @@ test_that("logLik() matches a direct calculation over all draws", {
 
   obs <- !out.sim$missing
   y <- as.numeric(out.sim$y)[obs]
-  mu <- as.matrix(predictBSTFA(out.sim, type = "all", pred.int = FALSE))[obs, ]
+  mu <- as.matrix(BSTFA:::.predictBSTFA_impl(out.sim, type = "all", pred.int = FALSE))[obs, ]
   sig <- sqrt(as.numeric(out.sim$sig2))
   ll.manual <- mean(colSums(dnorm(y - mu, 0, rep(sig, each = length(y)), log = TRUE)))
   expect_equal(as.numeric(ll), ll.manual)
@@ -47,8 +47,8 @@ test_that("deviance() is -2 times logLik() and nobs() counts observed values", {
 })
 
 test_that("predict() passes through to predictBSTFA()", {
-  expect_equal(predict(out.sim), predictBSTFA(out.sim))
-  expect_equal(predict(out.sim, newdata = 1:2), predictBSTFA(out.sim, location = 1:2))
+  expect_equal(predict(out.sim), BSTFA:::.predictBSTFA_impl(out.sim))
+  expect_equal(predict(out.sim, newdata = 1:2), BSTFA:::.predictBSTFA_impl(out.sim, location = 1:2))
 })
 
 test_that("simulate() returns reproducible data frames of the right shape", {

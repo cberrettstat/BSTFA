@@ -64,10 +64,10 @@ summary.bstfa <- function(object, ...){
 #'
 #' This function calls appropriate plotting functions for different bstfa parameters. For more control over specific plotting features, use \code{plot_spatial_param}, \code{plot_factor}, \code{plot_annual}, \code{plot_location}, and \code{map_spatial_param}. 
 #' @param x A bstfa object.
-#' @param ... Additional arguments passed to or from other methods.
+#' @param ... Additional arguments passed to the plotting function for the chosen \code{type}, such as \code{fine} for maps, \code{truth} for locations, \code{together} for factors, or \code{yearscale} for slopes.
 #' @param plot.param Parameter to plot for \code{type='map'} or \code{type='basic'}: one of 'mu', 'beta', or 'lambda'.  Default is 'beta'.
 #' @param type One of 'map' (default; see \code{map_spatial_param}), 'basic' (see \code{plot_spatial_param}), 'location' (see \code{plot_location}), 'annual' (see \code{plot_annual}), or 'factor' (see \code{plot_factor}).
-#' @param location If \code{type='annual'} or \code{type='location'}, either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.
+#' @param location If \code{type='map'} and \code{map=TRUE}, the region name to draw, such as \code{'utah'}. If \code{type='annual'} or \code{type='location'}, either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.
 #' @param loadings If \code{plot.param='lambda'}, an integer indicating which factor loading to plot.
 #' @param factor If \code{type='factor'}, an integer or vector of integers specifying which factor(s) to plot.
 #' @returns A plot of the selected parameter or variable.  If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.  
@@ -93,90 +93,31 @@ plot.bstfa <- function(x, ..., plot.param='beta', type='map', location=1, loadin
   }
 
   if(type=="map"){
-    print(map_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean', ...))
+    print(.map_spatial_param_impl(out, parameter=var.to.plot, loadings=loadings, type='mean', location=if(is.character(location)) location else NULL, ...))
   }
 
   if(type=="basic"){
-    print(plot_spatial_param(out, parameter=var.to.plot, loadings=loadings, type='mean'))
+    print(.plot_spatial_param_impl(out, parameter=var.to.plot, loadings=loadings, type='mean', ...))
   }
   
   if(type=="location"){
-    plot_location(out, location=location)
+    .plot_location_impl(out, location=location, ...)
   }
   
   if(type=="annual"){
-    plot_annual(out, location=location)
+    .plot_annual_impl(out, location=location, ...)
   }
   
   if(type=="factor"){
-    plot_factor(out, factor=factor, together=TRUE)
+    dots <- list(...)
+    if(is.null(dots$together)){dots$together <- TRUE}
+    do.call(.plot_factor_impl, c(list(out, factor=factor), dots))
   }
   
   invisible(NULL)
 }
 
 
-#' Print for 'bstfa' Objects
-#'
-#' This function prints the names and properties of a 'bstfa' object. 
-#' @param x A bstfa object.
-#' @param ... Additional arguments passed to or from other methods.
-#' @returns A data frame containing the following elements:
-#' \describe{
-#'   \item{post.mean}{Posterior mean of parameters for each observed location.}
-#'   \item{post.sd}{Posterior standard deviation of parameters for each observed location.}
-#'   \item{post.pgt0}{Posterior probability that the parameter is greater than 0, if relevant.}
-#' }
-#' @author Candace Berrett and Adam Simpson
-#' @examples
-#' print(out.sim)
-#' @export
-print.bstfa <- function(x, ...){
-  
-  out <- x
-  variable <- c("mu", "alpha.mu", "tau2.mu", "beta", "alpha.beta", 
-                "tau2.beta", "xi", "alpha.xi", "tau2.xi", "F.tilde", 
-                "alphaT", "Lambda.tilde", "alphaS", "tau2.lambda", 
-                "sig2", "y.missing", "time.data", "setup.time", "model.matrices", 
-                "factors.fixed", "iters", "y", "missing", "doy", "knots.spatial", 
-                "knots.load", "draws")
-  description <- c(paste("An mcmc object of size",  out$draws, "by",out$n.locs, "containing posterior draws for the mean of each location."),
-  paste("An mcmc object of size", out$draws, "by",  out$n.spatial.bases, "containing posterior draws for the coefficients modeling the mean process."),
-  paste("An mcmc object of size", out$draws, "by 1 containing the posterior draws for the variance of the mean process."),
-  paste("An mcmc object of size", out$draws, "by", out$n.locs, "containing the posterior draws for the increase/decrease (slope) across time for each location."),
-  paste("An mcmc object of size", out$draws, "by", out$n.spatial.bases, "containing posterior draws for the coefficients modeling the slope."),
-  paste("An mcmc object of size", out$draws, "by 1 containing posterior draws of the variance of the slopes."),
-  paste("An mcmc object of size", out$draws, "by", out$n.seasn.knots*out$n.locs, "containing posterior draws for the coefficients of the seasonal process."),
-  paste("An mcmc object of size", out$draws, "by", out$n.spatial.bases*out$n.seasn.knots, "containing posterior draws for the coefficients modeling each coefficient of the seasonal process."),
-  paste("An mcmc object of size", out$draws, "by", out$n.seasn.knots, "containing posterior draws of the variance of the coefficients of the seasonal process."),
-  paste("An mcmc object of size", out$draws, "by", out$n.times*out$n.factors, "containing posterior draws of the residual factors."),
-  paste("An mcmc object of size", out$draws, "by", out$n.factors*out$n.temp.bases, "containing posterior draws of the coefficients for the factor temporally-dependent process."),
-  paste("An mcmc object of size", out$draws, "by", out$n.factors*out$n.locs, "containing posterior draws of the loadings for each location."),
-  paste("An mcmc object of size", out$draws, "by", out$n.factors*out$n.load.bases, "containing posterior draws of the coefficients for the loadings spatial process."),
-  paste("An mcmc object of size", out$draws, "by 1 containing posterior draws of the variance of the loadings spatial process."),
-  paste("An mcmc object of size", out$draws, "by 1 containing posterior draws of the residual variance of the data."),
-  if(is.matrix(out$y.missing)) paste("A matrix of size", sum(out$missing), "by", out$draws, "containing posterior draws of the missing observations.") else "NA",
-  paste("A data frame of size", out$iters, "by 6 containing the time it took to sample each parameter for every iteration."),
-  paste("A difftime object containing the time the model setup took."),
-  "A list containing the matrices used for each modeling process.",  
-  paste("A vector of length", out$n.factors, "giving the location indices of the fixed loadings."),
-  "A scalar returning the number of MCMC iterations.",
-  paste("A vector of the", out$n.times*out$n.locs, "observations."),
-  "A logical vector indicating whether that element's observation was missing or not.",
-  paste("A numeric vector of length", out$n.times, "containing the day of year for each element in the original dates."),
-  ifelse(out$spatial.style=="grid",  paste("A list of length", out$knot.levels, "containing the coordinates for all knots at each resolution."), "NA"),
-  ifelse(out$load.style=="grid", paste("A list of length", out$knot.levels, "containing the coordinates for all knots at each resolution."), "NA"),
-  "The number of saved MCMC iterations after removing the burn-in and thinning.")
-  
-  obj <- data.frame(variable=variable, description=description)
-  
-  for(jj in 1:nrow(obj)){
-    cat(obj[jj,1], obj[jj,2], "\n")
-  }
-  
-  return(invisible(x))
-  
-}
 
 
 
@@ -212,7 +153,7 @@ print.bstfa <- function(x, ...){
 
 # Posterior draws of the mean function (no residual noise), in c(ymat) order
 .bstfa_mean_draws <- function(out, idx=seq_len(out$draws)){
-  as.matrix(predictBSTFA(.bstfa_subset_draws(out, idx), type='all', pred.int=FALSE))
+  as.matrix(.predictBSTFA_impl(.bstfa_subset_draws(out, idx), type='all', pred.int=FALSE))
 }
 
 # Observed values in c(ymat) order, with NA where the observation is missing
@@ -361,7 +302,7 @@ nobs.bstfa <- function(object, ...){
 predict.bstfa <- function(object, newdata=NULL, type='mean', ci.level=c(0.025, 0.975),
                           new_x=NULL, pred.int=FALSE, ...){
 
-  predictBSTFA(out=object, location=newdata, type=type, ci.level=ci.level,
+  .predictBSTFA_impl(out=object, location=newdata, type=type, ci.level=ci.level,
                new_x=new_x, pred.int=pred.int)
 
 }
@@ -505,17 +446,55 @@ get_data <- function(out){
 }
 
 
+#' Print for 'bstfa' Objects
+#'
+#' This function prints a compact summary of a 'bstfa' object: its dimensions, the model components that were fit, the number of saved draws, and the posterior mean residual standard deviation. Use \code{summary()} for posterior summaries and \code{?bstfa-object} for the elements of the object.
+#' @param x A bstfa object.
+#' @param ... Additional arguments passed to or from other methods.  Not used.
+#' @returns Invisibly, \code{x}.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' print(out.sim)
+#' @export
+print.bstfa <- function(x, ...){
+
+  out <- x
+  n.miss <- sum(out$missing)
+  parts <- c(if(isTRUE(out$mean)) "mean",
+             if(isTRUE(out$linear)) "linear trend",
+             if(isTRUE(out$seasonal)) "seasonal",
+             if(isTRUE(out$factors)) paste0(out$n.factors, " factors"))
+  if(length(parts) == 0) parts <- "none"
+
+  cat("BSTFA model fit\n")
+  cat("  Locations:     ", out$n.locs, "\n", sep="")
+  cat("  Time points:   ", out$n.times, "\n", sep="")
+  cat("  Observations:  ", out$n.times*out$n.locs - n.miss, " observed, ", n.miss, " missing\n", sep="")
+  cat("  Components:    ", paste(parts, collapse=", "), "\n", sep="")
+  cat("  Spatial bases: ", out$spatial.style, " (", out$n.spatial.bases, ")\n", sep="")
+  if(isTRUE(out$factors)){
+    cat("  Loading bases: ", out$load.style, " (", out$n.load.bases, ")\n", sep="")
+  }
+  cat("  Saved draws:   ", out$draws, " (from ", out$iters, " iterations)\n", sep="")
+  cat("  Residual SD:   ", format(sigma(out), digits=3), " (posterior mean)\n", sep="")
+
+  invisible(x)
+
+}
+
+
 #' Coefficients for 'bstfa' Object
 #'
 #' This function provides the posterior mean values for main-effects coefficients. 
 #' @param object A bstfa object.
 #' @param ... Additional arguments passed to or from other methods.
+#' @param include Character vector choosing what to return: \code{'main'} (default) for the spatial mean, slope, and seasonal coefficients; \code{'factors'} for the posterior mean factors; and \code{'loadings'} for the posterior mean factor loadings. Any combination may be given.
 #' @returns A numeric vector for BSTFA model coefficients.  Names of the values are labeled using the station name then the parameter.
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' coef(out.sim)
 #' @export 
-coef.bstfa <- function(object, ...){
+coef.bstfa <- function(object, include = "main", ...){
   
   out <- object
   
@@ -550,8 +529,31 @@ coef.bstfa <- function(object, ...){
     postm.xi <- NULL
   }
   
+  include <- match.arg(include, c("main", "factors", "loadings"), several.ok=TRUE)
   coefficients <- c(postm.mu, postm.beta, postm.xi)
   names(coefficients) <- df.names
+  if(!"main" %in% include){coefficients <- NULL}
+
+  st <- if(is.null(station.names)) seq_len(out$n.locs) else station.names
+  if("factors" %in% include){
+    if(isTRUE(out$factors)){
+      f.means <- colMeans(get_draws(out, "F.tilde"))
+      time.lab <- if(is.null(out$dates)) seq_len(out$n.times) else as.character(out$dates)
+      f.names <- paste0("factor", rep(seq_len(out$n.factors), each=out$n.times), ".", rep(time.lab, out$n.factors))
+      coefficients <- c(coefficients, stats::setNames(f.means, f.names))
+    }else{
+      message("Factors were not estimated in this model fit.")
+    }
+  }
+  if("loadings" %in% include){
+    if(isTRUE(out$factors)){
+      l.means <- colMeans(get_draws(out, "Lambda.tilde"))
+      l.names <- paste0(rep(st, each=out$n.factors), ".loading", rep(seq_len(out$n.factors), times=out$n.locs))
+      coefficients <- c(coefficients, stats::setNames(l.means, l.names))
+    }else{
+      message("Loadings were not estimated in this model fit.")
+    }
+  }
   
   return(coefficients)
   

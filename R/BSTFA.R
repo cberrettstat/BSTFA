@@ -3,6 +3,9 @@
 #' Reduced BSTFA function
 #'
 #' This function uses MCMC to draw from posterior distributions of a Bayesian spatio-temporal factor analysis model.  All spatial processes use one of Fourier, thin plate spline, or multiresolution basis functions.  The temporally-dependent factors use Fourier bases.  The default values are chosen to work well for many data sets.  Thus, it is possible to use this function using only three arguments: \code{ymat}, \code{dates}, and \code{coords}.  The default number of MCMC iterations is 10000 (saving 5000); however, depending on the number of observations and processes modeled, it may need more draws than this to ensure the posterior draws are representative of the entire posterior distribution space.
+#' @section Runtime:
+#' Runtime grows with \code{iters}, the number of locations, and the number of time points. The vignette reports about 0.02 to 0.12 seconds per iteration for \code{BSTFA()} with 100 to 500 locations, 300 time points, and 8 loading bases, so 10,000 iterations take roughly 3 to 20 minutes. \code{BSTFAfull()} takes about 0.5 to 4 seconds per iteration at the same sizes, so 10,000 iterations take roughly 1 to 12 hours. These timings come from a single machine and will vary. For a new data set, run a short pilot (for example, \code{iters = 500}), time it with \code{system.time()}, and scale the result to the number of iterations you need. Setting \code{save.time = TRUE} records the time spent on each parameter, which \code{compute_summary()} reports.
+#'
 #' @param ymat Data matrix of size \code{n.times} by \code{n.locs}. Any missing data should be marked by \code{NA}.  The model works best if the data are zero-centered for each location.
 #' @param dates \code{n.times} length vector of class \code{'Date'} corresponding to each date of the observed data.  For now, the dates should be regularly spaced (e.g., daily).
 #' @param coords \code{n.locs} by \code{2} matrix or data frame of coordinates for the locations of the observed data. If using longitude and latitude, longitude is assumed to be the first coordinate.
@@ -597,8 +600,8 @@ BSTFA <- function(ymat, dates, coords,
   end <- Sys.time()
   setup.time = end-start
 
-  if (verbose) cat(paste("Setup complete! Time taken: ", round(setup.time/60,2), " minutes. \n", sep=""))
-  if (verbose) cat(paste("Starting MCMC, ", iters, " iterations. \n", sep=""))
+  if (verbose) message(paste("Setup complete! Time taken: ", round(setup.time/60,2), " minutes.", sep=""))
+  if (verbose) message(paste("Starting MCMC, ", iters, " iterations.", sep=""))
 
   ### MCMC ###
   start.time = proc.time()
@@ -852,13 +855,13 @@ BSTFA <- function(ymat, dates, coords,
 
 
     if (i %% floor(iters*.1) == 0 & verbose) {
-      cat(paste("Finished iteration ", i, ": taken ", round((proc.time()[3]-start.time[3])/60,2), " minutes. \n", sep=""))
+      message(paste("Finished iteration ", i, ": taken ", round((proc.time()[3]-start.time[3])/60,2), " minutes.", sep=""))
     }
     if (i == delayFA & verbose) {
-      cat("Starting FA now. \n")
+      message("Starting FA now.")
     }
     if (i == burn & verbose) {
-      cat("Burn complete. Saving iterations now. \n")
+      message("Burn complete. Saving iterations now.")
     }
   }
 
@@ -868,7 +871,7 @@ BSTFA <- function(ymat, dates, coords,
     time.data <- NULL
   }
 
-  if (verbose) cat('Finished MCMC Sampling. \n')
+  if (verbose) message('Finished MCMC Sampling.')
 
   output = list("mu" = if(mean){coda::as.mcmc(t(mu.save))}else{NA},
                 "alpha.mu" = if(mean){coda::as.mcmc(t(alpha.mu.save))}else{NA},

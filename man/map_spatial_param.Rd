@@ -61,11 +61,10 @@ map_spatial_param(
 A plot of spatially-dependent parameter values for a grid of interpolated locations.
 }
 \description{
-Plot a map of interpolated spatially-dependent parameter values.
+Deprecated: use \code{plot(out, type = 'map')} instead.
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 map_spatial_param(out.sim, parameter='slope', fine=25)
 }
 \author{

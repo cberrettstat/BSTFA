@@ -17,13 +17,13 @@
 \arguments{
 \item{x}{A bstfa object.}
 
-\item{...}{Additional arguments passed to or from other methods.}
+\item{...}{Additional arguments passed to the plotting function for the chosen \code{type}, such as \code{fine} for maps, \code{truth} for locations, \code{together} for factors, or \code{yearscale} for slopes.}
 
 \item{plot.param}{Parameter to plot for \code{type='map'} or \code{type='basic'}: one of 'mu', 'beta', or 'lambda'.  Default is 'beta'.}
 
 \item{type}{One of 'map' (default; see \code{map_spatial_param}), 'basic' (see \code{plot_spatial_param}), 'location' (see \code{plot_location}), 'annual' (see \code{plot_annual}), or 'factor' (see \code{plot_factor}).}
 
-\item{location}{If \code{type='annual'} or \code{type='location'}, either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.}
+\item{location}{If \code{type='map'} and \code{map=TRUE}, the region name to draw, such as \code{'utah'}. If \code{type='annual'} or \code{type='location'}, either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.}
 
 \item{loadings}{If \code{plot.param='lambda'}, an integer indicating which factor loading to plot.}
 

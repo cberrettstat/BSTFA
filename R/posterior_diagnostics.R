@@ -10,7 +10,6 @@
 #' @author Adam Simpson
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
 #' plot_trace(out.sim, parameter='beta', param.range=1)
 #' @export plot_trace
 plot_trace = function(out, parameter, param.range=NULL,
@@ -39,11 +38,10 @@ plot_trace = function(out, parameter, param.range=NULL,
 #' @author Adam Simpson
 #' @examples
 #' data(utahDataList)
-#' attach(utahDataList)
-#' low.miss <- which(apply(is.na(TemperatureVals), 2, mean)<.02)
-#' out <- BSTFA(ymat=TemperatureVals[1:50,low.miss],
-#'   dates=Dates[1:50],
-#'   coords=Coords[low.miss,],
+#' low.miss <- which(apply(is.na(utahDataList$TemperatureVals), 2, mean)<.02)
+#' out <- BSTFA(ymat=utahDataList$TemperatureVals[1:50,low.miss],
+#'   dates=utahDataList$Dates[1:50],
+#'   coords=utahDataList$Coords[low.miss,],
 #'   n.factors=2,
 #'   iters=10,
 #'   save.time=TRUE)
@@ -76,7 +74,6 @@ compute_summary = function(out) {
 #' @author Adam Simpson and Candace Berrett
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
 #' convergence_diag(out.sim)
 #' @importFrom coda effectiveSize
 #' @importFrom coda geweke.diag
@@ -176,20 +173,19 @@ convergence_diag = function(out, type='eSS', onlyfail=TRUE, cutoff=ifelse(type==
 #' @author Adam Simpson and Candace Berrett
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
 #' loglik <- computeLogLik(out.sim, addthin=2)
 #' @export computeLogLik
 computeLogLik <- function(out, verbose=FALSE, addthin=1) {
   y = out$y
-  mu = predictBSTFA(out=out,
+  mu = .predictBSTFA_impl(out=out,
                     type='all', pred.int=FALSE)
   myseq <- seq(1,out$draws,by=addthin)
   log_lik = matrix(0,nrow=out$n.times*out$n.locs,
                           ncol=length(myseq))
-  if (verbose) cat('Starting Log-likelihood calculation \n')
+  if (verbose) message('Starting Log-likelihood calculation')
   for (d in 1:length(myseq)) {
       log_lik[,d] = dnorm(y,mu[,myseq[d]],sd=sqrt(out$sig2[myseq[d]]),log=TRUE)
-    if (verbose & (d %% floor(length(myseq)*.1) == 0)){ cat(paste('Draw', d, '\n')) }
+    if (verbose & (d %% floor(length(myseq)*.1) == 0)){ message(paste('Draw', d)) }
   }
   log_lik
 }

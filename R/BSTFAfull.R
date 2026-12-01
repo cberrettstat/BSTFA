@@ -430,8 +430,8 @@ BSTFAfull <- function(ymat, dates, coords, iters=10000, n.times=nrow(ymat), n.lo
   end <- Sys.time()
   setup.time = end-start
 
-  if (verbose) cat(paste("Setup complete! Time taken: ", round(setup.time/60,2), " minutes. \n", sep=""))
-  if (verbose) cat(paste("Starting MCMC, ", iters, " iterations. \n", sep=""))
+  if (verbose) message(paste("Setup complete! Time taken: ", round(setup.time/60,2), " minutes.", sep=""))
+  if (verbose) message(paste("Starting MCMC, ", iters, " iterations.", sep=""))
 
   ### MCMC ###
   start.time = proc.time()
@@ -720,13 +720,13 @@ BSTFAfull <- function(ymat, dates, coords, iters=10000, n.times=nrow(ymat), n.lo
     }#end if adapt.epsilon>0
 
     if (i %% floor(iters*.1) == 0 & verbose) {
-      cat(paste("Finished iteration ", i, ": taken ", round((proc.time()[3]-start.time[3])/60,2), " minutes. \n", sep=""))
+      message(paste("Finished iteration ", i, ": taken ", round((proc.time()[3]-start.time[3])/60,2), " minutes.", sep=""))
     }
     if (i == delayFA & verbose) {
-      cat("Starting FA now! \n")
+      message("Starting FA now!")
     }
     if (i == burn & verbose) {
-      cat("Burn complete. Saving iterations now. \n")
+      message("Burn complete. Saving iterations now.")
     }
   }
 
@@ -736,7 +736,7 @@ BSTFAfull <- function(ymat, dates, coords, iters=10000, n.times=nrow(ymat), n.lo
     time.data <- NULL
   }
 
-  if (verbose) cat('Finished MCMC Sampling. \n')
+  if (verbose) message('Finished MCMC Sampling.')
 
   output = list("mu" = if(mean){as.mcmc(t(mu.save))}else{NA},
                 "alpha.mu" = if(mean){as.mcmc(t(alpha.mu.save))}else{NA},

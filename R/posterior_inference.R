@@ -3,6 +3,8 @@
 ### Plotting functions for BSTFA
 
 #' Estimate/predict values of the time series at a specific location.
+#'
+#' Deprecated: use \code{predict()} on a 'bstfa' object instead.
 #' @param out Output from BSTFA or BSTFAfull.
 #' @param location Either a single integer indicating the location in the data set to provide predictions or a vector of length 2 providing the longitude and latitude of the new location. If \code{location=NULL} (default), the function will return predictions for all in-sample locations.
 #' @param type One of \code{all}, \code{mean} (default), \code{median}, \code{ub}, or \code{lb} indicating which summary statistic of the predicted values to return.
@@ -13,12 +15,19 @@
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
-#' loc1means <- predictBSTFA(out.sim, location=1, pred.int=FALSE)
+#' loc1means <- predict(out.sim, newdata=1, pred.int=FALSE)
 #' @importFrom npreg basis.tps
 #' @importFrom geosphere distm
 #' @export predictBSTFA
 predictBSTFA = function(out, location=NULL, type='mean',
+                       ci.level = c(0.025, 0.975), new_x=NULL, pred.int=FALSE) {
+  lifecycle::deprecate_soft("0.2.0", "predictBSTFA()", with = "predict()")
+  .predictBSTFA_impl(out=out, location=location, type=type, ci.level=ci.level,
+                     new_x=new_x, pred.int=pred.int)
+}
+
+# Internal implementation, called by predict() and other package code
+.predictBSTFA_impl = function(out, location=NULL, type='mean',
                        ci.level = c(0.025, 0.975), new_x=NULL, pred.int=FALSE) {
 
   if (is.null(location)) { # predict for all observed locations
@@ -328,6 +337,8 @@ predictBSTFA = function(out, location=NULL, type='mean',
 
 
 #' Plot a location's time series of estimated/predicted values.
+#'
+#' Deprecated: use \code{plot(out, type = 'location')} instead.
 #' @param out Output from BSTFA or BSTFAfull.
 #' @param location Either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.
 #' @param new_x If the original model included covariates \code{x}, include the same covariates for prediction \code{location}.
@@ -342,22 +353,33 @@ predictBSTFA = function(out, location=NULL, type='mean',
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
-#' plot_location(out.sim, location=1, pred.int=FALSE)
+#' plot(out.sim, type='location', location=1, pred.int=FALSE)
 #' @export plot_location
 plot_location = function(out, location, new_x=NULL,
                          type='mean', pred.int=FALSE,
                          ci.level = c(0.025, 0.975),
                          uncertainty=TRUE, xrange=NULL, truth=FALSE,
                          ylim=NULL) {
+  lifecycle::deprecate_soft("0.2.0", "plot_location()", with = "plot(type = 'location')")
+  .plot_location_impl(out=out, location=location, new_x=new_x, type=type,
+                      pred.int=pred.int, ci.level=ci.level, uncertainty=uncertainty,
+                      xrange=xrange, truth=truth, ylim=ylim)
+}
 
-  ypreds = predictBSTFA(out, location=location, type=type, new_x=new_x, pred.int=pred.int)
+# Internal implementation, called by plot() and other package code
+.plot_location_impl = function(out, location, new_x=NULL,
+                         type='mean', pred.int=FALSE,
+                         ci.level = c(0.025, 0.975),
+                         uncertainty=TRUE, xrange=NULL, truth=FALSE,
+                         ylim=NULL) {
+
+  ypreds = .predictBSTFA_impl(out, location=location, type=type, new_x=new_x, pred.int=pred.int)
   if (uncertainty) {
-    ypreds.lb = predictBSTFA(out, location=location, type='lb',
+    ypreds.lb = .predictBSTFA_impl(out, location=location, type='lb',
                             new_x=new_x,
                             ci.level=ci.level,
                             pred.int=pred.int)
-    ypreds.ub = predictBSTFA(out, location=location, type='ub',
+    ypreds.ub = .predictBSTFA_impl(out, location=location, type='ub',
                             new_x=new_x,
                             ci.level=ci.level,
                             pred.int=pred.int)
@@ -426,6 +448,8 @@ plot_location = function(out, location, new_x=NULL,
 
 
 #' Plot the spatially-dependent parameter for in-sample locations.
+#'
+#' Deprecated: use \code{plot(out, type = 'basic')} instead.
 #' @param out Output from BSTFA or BSTFAfull.
 #' @param parameter One of \code{'slope'} (default), \code{'loading'}, or \code{'mean'}.
 #' @param loadings If \code{parameter='loading'}, an integer indicating which factor loading to plot.
@@ -439,12 +463,21 @@ plot_location = function(out, location, new_x=NULL,
 #' @author Adam Simpson and Candace Berrett
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
-#' plot_spatial_param(out.sim, parameter='slope')
+#' plot(out.sim, plot.param='beta', type='basic')
 #' @import ggplot2
 #' @importFrom RColorBrewer brewer.pal
 #' @export plot_spatial_param
 plot_spatial_param = function(out, parameter, loadings=1, type='mean', ci.level=c(0.025, 0.975), yearscale=TRUE,
+                     color.gradient=grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name='RdBu')))(50),
+                     collims=NULL, printmap=FALSE) {
+  lifecycle::deprecate_soft("0.2.0", "plot_spatial_param()", with = "plot(type = 'basic')")
+  .plot_spatial_param_impl(out=out, parameter=parameter, loadings=loadings, type=type,
+                           ci.level=ci.level, yearscale=yearscale, color.gradient=color.gradient,
+                           collims=collims, printmap=printmap)
+}
+
+# Internal implementation, called by plot() and other package code
+.plot_spatial_param_impl = function(out, parameter, loadings=1, type='mean', ci.level=c(0.025, 0.975), yearscale=TRUE,
                      color.gradient=grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name='RdBu')))(50), 
                      collims=NULL, printmap=FALSE) {
 
@@ -523,6 +556,8 @@ plot_spatial_param = function(out, parameter, loadings=1, type='mean', ci.level=
 
 
 #' Plot a map of interpolated spatially-dependent parameter values.
+#'
+#' Deprecated: use \code{plot(out, type = 'map')} instead.
 #' @param out Output from BSTFA or BSTFAfull.
 #' @param parameter One of \code{'slope'} (default), \code{'loading'}, or \code{'mean'}.
 #' @param loadings If \code{parameter='loading'}, an integer indicating which factor loading to plot.
@@ -543,8 +578,7 @@ plot_spatial_param = function(out, parameter, loadings=1, type='mean', ci.level=
 #' @author Adam Simpson and Candace Berrett
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
-#' map_spatial_param(out.sim, parameter='slope', fine=25)
+#' plot(out.sim, plot.param='beta', type='map', fine=25)
 #' @importFrom npreg basis.tps
 #' @importFrom sf st_sfc
 #' @importFrom sf st_polygon
@@ -555,6 +589,21 @@ plot_spatial_param = function(out, parameter, loadings=1, type='mean', ci.level=
 #' @import sf
 #' @export map_spatial_param
 map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
+                    yearscale=TRUE, new_x=NULL,
+                    ci.level=c(0.025, 0.975), fine=100,
+                    color.gradient=grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name='RdBu')))(fine),
+                    with.uncertainty=FALSE, map=FALSE, state=FALSE, location=NULL,
+                    addthin=1, collims=NULL, printmap=FALSE) {
+  lifecycle::deprecate_soft("0.2.0", "map_spatial_param()", with = "plot(type = 'map')")
+  .map_spatial_param_impl(out=out, parameter=parameter, loadings=loadings, type=type,
+                          yearscale=yearscale, new_x=new_x, ci.level=ci.level, fine=fine,
+                          color.gradient=color.gradient, with.uncertainty=with.uncertainty,
+                          map=map, state=state, location=location, addthin=addthin,
+                          collims=collims, printmap=printmap)
+}
+
+# Internal implementation, called by plot() and other package code
+.map_spatial_param_impl = function(out, parameter='slope', loadings=1, type='mean',
                     yearscale=TRUE, new_x=NULL,
                     ci.level=c(0.025, 0.975), fine=100,
                     color.gradient=grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name='RdBu')))(fine),
@@ -933,6 +982,8 @@ map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
 
 
 #' Plot the temporally-dependent factors.
+#'
+#' Deprecated: use \code{plot(out, type = 'factor')} instead.
 #' @param out Output from BSTFA or BSTFAfull.
 #' @param factor Integer or vector of integers specifying which factor(s) to plot.
 #' @param together If \code{length(factor)>1}, logical scalar specifying whether to plot all factors on a single plot. Default is \code{FALSE}.
@@ -945,10 +996,18 @@ map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
-#' plot_factor(out.sim, factor=1:4, together=TRUE)
+#' plot(out.sim, type='factor', factor=1:4, together=TRUE)
 #' @export plot_factor
 plot_factor = function(out, factor=1, together=FALSE, include.legend=TRUE,
+                       type='mean', uncertainty=TRUE, ci.level=c(0.025, 0.975),
+                       xrange=NULL) {
+  lifecycle::deprecate_soft("0.2.0", "plot_factor()", with = "plot(type = 'factor')")
+  .plot_factor_impl(out=out, factor=factor, together=together, include.legend=include.legend,
+                    type=type, uncertainty=uncertainty, ci.level=ci.level, xrange=xrange)
+}
+
+# Internal implementation, called by plot() and other package code
+.plot_factor_impl = function(out, factor=1, together=FALSE, include.legend=TRUE,
                        type='mean', uncertainty=TRUE, ci.level=c(0.025, 0.975),
                        xrange=NULL) {
 
@@ -1004,6 +1063,8 @@ plot_factor = function(out, factor=1, together=FALSE, include.legend=TRUE,
 
 
 #' Plot annual/seasonal behavior at a specific location.
+#'
+#' Deprecated: use \code{plot(out, type = 'annual')} instead.
 #' @param out Output from BSTFA or BSTFAfull.
 #' @param location Either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.
 #' @param add Logical scalar indicating whether the annual/seasonal process should be added to the existing plot.  Default is \code{FALSE}.
@@ -1015,12 +1076,21 @@ plot_factor = function(out, factor=1, together=FALSE, include.legend=TRUE,
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' data(out.sim)
-#' attach(out.sim)
-#' plot_annual(out.sim, location=1)
+#' plot(out.sim, type='annual', location=1)
 #' @importFrom mgcv cSplineDes
 #' @importFrom geosphere distm
 #' @export plot_annual
 plot_annual <- function(out, location, add=FALSE,
+                        years='one',
+                        interval=0.95, yrange=NULL,
+                        new_x=NULL){
+  lifecycle::deprecate_soft("0.2.0", "plot_annual()", with = "plot(type = 'annual')")
+  .plot_annual_impl(out=out, location=location, add=add, years=years,
+                    interval=interval, yrange=yrange, new_x=new_x)
+}
+
+# Internal implementation, called by plot() and other package code
+.plot_annual_impl <- function(out, location, add=FALSE,
                         years='one',
                         interval=0.95, yrange=NULL,
                         new_x=NULL){

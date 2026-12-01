@@ -28,7 +28,8 @@ knitr::opts_chunk$set(
 
 ```{r setup2, echo=FALSE, include=FALSE}
 library(knitr)
-devtools::load_all()
+library(BSTFA)
+library(ggplot2)
 library(kableExtra)
 ```
 
@@ -107,7 +108,6 @@ The `BSTFA` and `BSTFAfull` functions are demonstrated below. Additional Markov-
 
 #Load the data
 data(out.sim)
-attach(out.sim)
 
 #Set seed and fixed locations for the loadings
 set.seed(173)
@@ -150,7 +150,6 @@ full.out = BSTFAfull(ymat=utahDataList$TemperatureVals,
 ```{r sampleout, eval=TRUE}
 #Load small pre-fit model output
 data(out.sim)
-attach(out.sim)
 ```
 
 ### Understanding Output {#subsubsec-output}
@@ -176,7 +175,7 @@ The `BSTFA` and `BSTFAfull` functions return a list object. It should be noted t
 
 ## Interpolation {#subsec-predict}
 
-The function `predictBSTFA` takes as its first argument the output from the `BSTFA` or `BSTFAfull` functions. Within the function, posterior samples from relevant parameters are used to interpolate either spatio-temporal processes, $Y(\mathbf{s}, t)$, at observed location $\mathbf{s}$ and time $t$, or for, $Y(\mathbf{s^*}, t)$, at $\textit{unobserved}$ location $\mathbf{s^*}$ and time $t$. The `location` argument takes either a location number (corresponding to the appropriate column of your `ymat` argument) for estimation at an observed location, or a matrix of coordinate values if interpolating to a new location. 
+The `predict()` method for `bstfa` objects takes as its first argument the output from the `BSTFA` or `BSTFAfull` functions. Within the function, posterior samples from relevant parameters are used to interpolate either spatio-temporal processes, $Y(\mathbf{s}, t)$, at observed location $\mathbf{s}$ and time $t$, or for, $Y(\mathbf{s^*}, t)$, at $\textit{unobserved}$ location $\mathbf{s^*}$ and time $t$. The `newdata` argument takes either a location number (corresponding to the appropriate column of your `ymat` argument) for estimation at an observed location, or a matrix of coordinate values if interpolating to a new location. 
 
 If the argument `type` is set to `"all"`, the function will return draws of $Y(\mathbf{s}, t)\text{ } \forall \text{ } t$ for each saved draw of the parameters. `type` can also be set to `"mean"`, `"median"`, `"ub"` (upper bound), or `"lb"` (lower bound). The option `pred.int` controls whether the calculated uncertainty is a prediction interval (`pred.int == TRUE`) or a credible interval (`pred.int == FALSE`; default value).
 
@@ -184,8 +183,8 @@ The code below provides posterior predictive draws of temperatures at an observe
 
 ```{r predall, eval=F}
 loc = 1
-preds = predictBSTFA(out.sim, 
-                     location = loc,
+preds = predict(out.sim, 
+                     newdata = loc,
                      type='all',
                      pred.int=TRUE,
                      ci.level=c(0.025,0.975))
@@ -195,8 +194,8 @@ The code below sets `type == "mean"` and returns a $T \times 1$ vector containin
 
 ```{r plotpredobs, eval=F}
 loc = 1
-preds = predictBSTFA(out.sim, 
-                     location = loc,
+preds = predict(out.sim, 
+                     newdata = loc,
                      type='mean')
 ```
 
@@ -204,48 +203,48 @@ The code below provides posterior predictive draws for temperatures at an $\text
 
 ```{r plotpred, eval=F}
 loc = matrix(c(0.89, 0.21), nrow=1, ncol=2) #Coordinates close to Location 1
-preds_new = predictBSTFA(out.sim, 
-                         location = loc,
+preds_new = predict(out.sim, 
+                         newdata = loc,
                          type='all',
                          pred.int=TRUE,
                          ci.level=c(0.025,0.975))
 ```
 
-The `predictBSTFA` function is also called within the `plot_location` function, which takes similar arguments as `predictBSTFA` with the addition of a few extra plotting arguments. `xrange` defines the time points $\{t: t \in \mathcal{T}\}$ at which the posterior estimates are plotted, with default value `NULL` indicating to plot on all of $\mathcal{T}$. `truth` (default value `FALSE`) will plot the observed data along with the estimates if `location` comes from the data set. `uncertainty` (default value `TRUE`) indicates whether to include a posterior predictive interval (`pred.int==TRUE`) or a credible interval (`pred.int==FALSE`).
+The `plot()` method with `type = 'location'` (which calls `plot_location`) takes similar arguments as `predict()`, with the addition of a few extra plotting arguments. `xrange` defines the time points $\{t: t \in \mathcal{T}\}$ at which the posterior estimates are plotted, with default value `NULL` indicating to plot on all of $\mathcal{T}$. `truth` (default value `FALSE`) will plot the observed data along with the estimates if `location` comes from the data set. `uncertainty` (default value `TRUE`) indicates whether to include a posterior predictive interval (`pred.int==TRUE`) or a credible interval (`pred.int==FALSE`).
 
 Below is an example of code used to plot the posterior mean temperature values (black line) at an observed location (Location 1) with 95\% posterior credible bounds (gray bands), and observed measurements (gray circles). Figure \@ref(fig:fig-location) provides the plot.  Notice that the posterior mean (black line) closely follows the pattern of the observed data, but, as expected due to basis smoothing, is more smooth than the observed data. Increasing the number of bases will decrease the smoothness (but increase computation time).
 
 ```{r fig-location, fig.cap="Posterior mean temperature values (black line) at an in-sample location (Location 1) with 95% posterior predictive bounds (gray bands), and observed temperature measurements (gray circles).", fig.align="center", fig.height=3.5, fig.width=6}
 loc = 1
-plot_location(out.sim,
-              location=loc,
-              type='mean',
-              uncertainty=TRUE,
-              ci.level=c(0.025,0.975),
-              truth=TRUE)
+plot(out.sim,
+     type='location',
+     location=loc,
+     uncertainty=TRUE,
+     ci.level=c(0.025,0.975),
+     truth=TRUE)
 ```
 
 Below is an example of code used to plot the estimated posterior mean temperature values at an $\textit{unobserved}$ location near Location 1. Figure \@ref(fig:fig-prediction) provides the plot where again, the black line represents the posterior mean and the gray bands represent the 95\% posterior predictive intervals.  
 
 ```{r fig-prediction, fig.cap="Posterior mean temperature values (black line) at an out-of-sample location with 95% posterior predictive bounds (gray bands).", fig.align="center",fig.height=3.5, fig.width=6}
 loc = matrix(c(0.89, 0.74), nrow=1, ncol=2) #Coordinates close to Location 1
-plot_location(out.sim,
-              location=loc,
-              type='mean',
-              uncertainty=TRUE,
-              ci.level=c(0.025,0.975),
-              truth=FALSE)
+plot(out.sim,
+     type='location',
+     location=loc,
+     uncertainty=TRUE,
+     ci.level=c(0.025,0.975),
+     truth=FALSE)
 ```
 
 
 ## Visualization {#subsec-plots}
 
-The `BSTFA` package contains multiple functions for plotting and visualizing the model output. Of course, all of these can be implemented on your own (the output from the `BSTFA` or `BSTFAfull` functions contain all posterior draws and basis function matrices), but these functions exist for quick plotting and visualization of posterior distributions. Some functions use base R for plotting while others use the `ggplot2` package [@wickham2016]. Table \@ref(tab:tab-plotting) below displays a table with each plotting function and a basic description. 
+The `plot()` method for `bstfa` objects handles most plotting, and its `type` argument selects the plot. The older plotting functions (such as `plot_location`) are deprecated but still work. Of course, all of these can be implemented on your own (the output from the `BSTFA` or `BSTFAfull` functions contain all posterior draws and basis function matrices), but these functions exist for quick plotting and visualization of posterior distributions. Some functions use base R for plotting while others use the `ggplot2` package [@wickham2016]. Table \@ref(tab:tab-plotting) below displays a table with each plotting function and a basic description. 
 
 ```{r tab-plotting, results='asis', label="tab-plotting", echo=FALSE}
 kable(
   data.frame(
-    "Function" = c("\\texttt{plot\\_location}", "\\texttt{plot\\_annual}", "\\texttt{plot\\_spatial\\_param}", "\\texttt{map\\_spatial\\_param}", "\\texttt{plot\\_factor}"),
+    "Function" = c("\\texttt{plot(type = 'location')}", "\\texttt{plot(type = 'annual')}", "\\texttt{plot(type = 'basic')}", "\\texttt{plot(type = 'map')}", "\\texttt{plot(type = 'factor')}"),
     "Description" = c(
       "Plot estimated response variable at a specific location (either observed or unobserved) for a specified time range. Credible or prediction interval bands for a given probability (default is 95\\%) can be included. Uses base R for plotting.",
       "Plot the estimated annual seasonal behavior at a specific location (either observed or unobserved). Credible interval bands for a given probability (default is 95\\%) can be included. Uses base R for plotting.", 
@@ -265,64 +264,65 @@ kable(
   column_spec(2, width = "4.5in")
 ```
 
-For instance, `plot_annual` can plot the estimated annual seasonal behavior at any observed or unobserved location. The code for doing this for an observed location (Location 1) is provided below.  Figure \@ref(fig:fig-season) provides the corresponding plot, where the black line is the posterior mean, the gray band is the 95\% credible interval, and the gray dots are the observations plotted on their day of year. This shows the expected seasonal behavior -- that the temperatures tend to increase in the spring/summer months and decrease in the fall/winter months. 
+For instance, `plot(type = 'annual')` can plot the estimated annual seasonal behavior at any observed or unobserved location. The code for doing this for an observed location (Location 1) is provided below.  Figure \@ref(fig:fig-season) provides the corresponding plot, where the black line is the posterior mean, the gray band is the 95\% credible interval, and the gray dots are the observations plotted on their day of year. This shows the expected seasonal behavior -- that the temperatures tend to increase in the spring/summer months and decrease in the fall/winter months. 
 
 ```{r fig-season, fig.cap="Posterior mean annual seasonal behavior (black line) with 95% credible interval (gray band), and observed data (open gray circles) plotted by day of year.", fig.align="center",fig.height=3.5, fig.width=5}
-plot_annual(out.sim,
-            location=1,
-            years='one')
+plot(out.sim,
+     type='annual',
+     location=1,
+     years='one')
 ```
 
-The `plot_spatial_param` function can plot the posterior mean of the linear slope or factor loadings at all observed locations. The `type` argument (default is `"mean"`, with other options `"median"`, `"ub"`, or `"lb"`) indicates which summary to show. The `parameter` argument can be set either to `"slope"` or `"loading"`. If set to `"slope"`, the argument `yearscale` (default is `TRUE`) controls whether the slope estimates are "per year." If set to `"loading"`, the `loadings` argument indicates which loading to plot. First, we provide an example to plot the estimated linear change in temperature (increase or decrease) across time. Figure \@ref(fig:fig-obsslope) provides the corresponding plot, where the color represents the long-term increasing (positive and red) or decreasing (negative and blue) behavior over the observed time period for the observed locations. Notice that most locations show an average increase in the response variable of between 0 and approximately 0.1 units per year over the simulation time period.
+The `plot()` method with `type = 'basic'` (which calls `plot_spatial_param`) can plot the posterior mean of the linear slope or factor loadings at all observed locations. The plot shows the posterior mean; the other summaries (median, lower, and upper bounds) are available only through the function `plot_spatial_param`. The `plot.param` argument can be set either to `"beta"` (slope) or `"lambda"` (loading). If set to `"beta"`, the argument `yearscale` (default is `TRUE`) controls whether the slope estimates are "per year." If set to `"lambda"`, the `loadings` argument indicates which loading to plot. First, we provide an example to plot the estimated linear change in temperature (increase or decrease) across time. Figure \@ref(fig:fig-obsslope) provides the corresponding plot, where the color represents the long-term increasing (positive and red) or decreasing (negative and blue) behavior over the observed time period for the observed locations. Notice that most locations show an average increase in the response variable of between 0 and approximately 0.1 units per year over the simulation time period.
 
 ```{r fig-obsslope, fig.align="center", fig.cap="Posterior mean linear change in time (slope) of temperatures at observed locations.", fig.width=3.5, fig.height=3.5}
-plot_spatial_param(out.sim,
-          type='mean',
-          parameter='slope',
-          yearscale=TRUE)
+plot(out.sim,
+     plot.param='beta',
+     type='basic',
+     yearscale=TRUE)
 ```
 
 Next, we provide example code for plotting a particular loading, in this case, the posterior mean loading for the first factor. Figure \@ref(fig:fig-obsloading1) provides the corresponding plot showing the posterior mean loading values that each location places on the first factor, with the color indicating the strength of the weight (darker colors indicate a stronger weight). The circled dot shows the location of the fixed factor; in this case, the first factor is fixed at Location 22, a point in the western part of the region.  This means that the loading corresponding to factor 1 for that location was fixed at a value of 1 (and fixed to be 0 for factors 2, 3, and 4) and the loadings for other locations are estimated given that value. The model accounts for spatial dependence in the loadings so that locations near Location 22 are modeled to have posterior mean loading values closer to one.
 
 ```{r fig-obsloading1, fig.cap="Posterior mean estimates of loadings for factor 1 at observed locations.  The circled red dot shows the location of the fixed factor loading.", fig.align="center", fig.width=4, fig.height=3.5}
-plot_spatial_param(out.sim,
-          type='mean',
-          parameter='loading',
-          loadings=1)
+plot(out.sim,
+     plot.param='lambda',
+     type='basic',
+     loadings=1)
 ```
 
 
-The `plot_factor` function plots the estimated temporally-dependent factors either together (setting `together=TRUE`) or separate (setting `together=FALSE` and `factor` to the factor numbers you want to plot). The example code below plots the first factor, the factor that corresponds to the loadings shown in the previous example. Figure \@ref(fig:fig-factorexample2) shows the posterior mean (black line) and 95\% credible intervals (gray band) of the first factor across the simulation time period. Notice how this first factor during the middle of the time series tends to have higher values (values > 0).  This means that after accounting for the constant increase/decrease in temperature across time and the seasonal cycle, locations whose loadings weight positively on this factor saw higher-than-expected response variables during this time period.  
+The `plot()` method with `type = 'factor'` plots the estimated temporally-dependent factors either together (setting `together=TRUE`) or separate (setting `together=FALSE` and `factor` to the factor numbers you want to plot). The example code below plots the first factor, the factor that corresponds to the loadings shown in the previous example. Figure \@ref(fig:fig-factorexample2) shows the posterior mean (black line) and 95\% credible intervals (gray band) of the first factor across the simulation time period. Notice how this first factor during the middle of the time series tends to have higher values (values > 0).  This means that after accounting for the constant increase/decrease in temperature across time and the seasonal cycle, locations whose loadings weight positively on this factor saw higher-than-expected response variables during this time period.  
 
 ```{r fig-factorexample2, fig.cap="Posterior mean (black line) and 95% credible interval (gray band) of the first factor across the observed time period.", fig.align="center", fig.height=3.5, fig.width=6}
-plot_factor(out.sim,
-            together=FALSE,
-            include.legend=FALSE,
-            factor=1,
-            type='mean')
+plot(out.sim,
+     type='factor',
+     together=FALSE,
+     include.legend=FALSE,
+     factor=1)
 ```
 
 To plot the factors together, set `together==TRUE`, as in the example code below (not run). We can think of the factors as "unknown" environmental behaviors.  Thus, the factors capture common behaviors of the temperature measurements across time that weren't explicitly modeled (in contrast to the increasing/decreasing temperature and seasonal behaviors that were explicitly modeled).    
 
 ```{r fig-factorexample1, fig.cap="Posterior mean (solid lines) and 95% credible intervals (light colored bands) for the four estimated factors across the observed time period.", fig.align="center", fig.height=3.75, fig.width=6, eval=F}
-plot_factor(out.sim,
-            together=TRUE,
-            include.legend=TRUE,
-            type='mean')
+plot(out.sim,
+     type='factor',
+     together=TRUE,
+     include.legend=TRUE)
 ```
 
 
 
-The `map_spatial_param` function is similar to `plot_spatial_param`, but the parameter is plotted on a grid across the region of interest. If `map` is set to `FALSE`, the estimates will appear on a square grid. Setting, `map=TRUE`, `state=TRUE` and `location='utah'` uses the `sf` package [@sfpackage] to import a map of Utah. The `fine` argument indicates the size of the grid; for instance, setting `fine=25` creates a $25 \times 25$ grid of locations to estimate the parameter values.  This function is demonstrated below for the estimated linear increase/decrease of the simulated response variable (once again, setting `yearscale=TRUE` to provide "per year" estimates). Figure \@ref(fig:fig-mapexample1) shows the model estimates that the variables tend to be increasing across the region by between $\approx$ 0 and 0.05 units each year.
+The `plot()` method with `type = 'map'` is similar to `type = 'basic'`, but the parameter is plotted on a grid across the region of interest. If `map` is set to `FALSE`, the estimates will appear on a square grid. Setting, `map=TRUE`, `state=TRUE` and `location='utah'` uses the `sf` package [@sfpackage] to import a map of Utah. The `fine` argument indicates the size of the grid; for instance, setting `fine=25` creates a $25 \times 25$ grid of locations to estimate the parameter values.  This function is demonstrated below for the estimated linear increase/decrease of the simulated response variable (once again, setting `yearscale=TRUE` to provide "per year" estimates). Figure \@ref(fig:fig-mapexample1) shows the model estimates that the variables tend to be increasing across the region by between $\approx$ 0 and 0.05 units each year.
 
 ```{r fig-mapexample1, cache=FALSE, warning=FALSE, fig.cap="Posterior mean linear change in temperatures across time for locations across the observed space.", fig.align="center", fig.width=3.5}
-map_spatial_param(out.sim,
-         parameter='slope',
-         yearscale=TRUE,
-         type='mean',
-         map=FALSE,
-         state=FALSE,
-         fine=25)
+plot(out.sim,
+     plot.param='beta',
+     type='map',
+     yearscale=TRUE,
+     map=FALSE,
+     state=FALSE,
+     fine=25)
 ```
 
 
@@ -675,7 +675,6 @@ full_map <- ggplot2::map_data('state')
 sf_polygon <- sf::st_sfc(sf::st_polygon(list(as.matrix(map_data_loc[,c(1,2)]))), crs=4326)
 
 data("utahDataList")
-attach(utahDataList)
 
 fixed_locations <- utahDataList$Coords[c(62, 89, 66, 78),] 
 
@@ -709,7 +708,7 @@ m
 ```
 
 
-Because Ibapah, Utah is the first fixed loading location (western-most red dot in Figure \@ref(fig:fig-dataplot)), the map of estimates for the first loading indicate the strength of the relationship of each location's temperatures to Ibapah's temperatures, after accounting for linear and seasonal behavior. Higher loading values indicate greater similarity. We can use the `map_spatial_param` to plot the estimated loadings across a grid over the observed locations by using `parameter='loading'` and `loading=1` (for the first loading). 
+Because Ibapah, Utah is the first fixed loading location (western-most red dot in Figure \@ref(fig:fig-dataplot)), the map of estimates for the first loading indicate the strength of the relationship of each location's temperatures to Ibapah's temperatures, after accounting for linear and seasonal behavior. Higher loading values indicate greater similarity. We can use `plot()` with `type = 'map'` to plot the estimated loadings across a grid over the observed locations by using `plot.param='lambda'` and `loadings=1` (for the first loading). 
 
 ## Basis Function Details
 
@@ -831,7 +830,7 @@ kable(
 
 Notice that in this case, the choice of spatial basis function does not matter much, while increasing the number of temporal bases from 126 to 200 leads to a reduction in WAIC, indicating better model fit. However, increasing the number of temporal bases reduces computational efficiency (in this instance, moving from 126 to 200 temporal bases added about 0.2 seconds to each iteration). 
 
-In addition to model diagnostics, it's also important to visually assess estimates using the different basis functions and other settings. For instance, this can be done by fitting a model with each basis function and estimating the linear slope and loadings using `map_spatial_param`, as demonstrated in Section \@ref(subsec-plots). Figure \@ref(fig:fig-basiscompare) shows three estimates of the second loading (based on the "East" factor for fixed loading Moab, Utah) when the loadings are fit with Fourier bases (using default values for frequency), bisquare bases, and thin-plate spline bases. The estimates for the different basis functions look quite different; this is partly because the corresponding estimated factors are different.
+In addition to model diagnostics, it's also important to visually assess estimates using the different basis functions and other settings. For instance, this can be done by fitting a model with each basis function and estimating the linear slope and loadings using `plot()` with `type = 'map'`, as demonstrated in Section \@ref(subsec-plots). Figure \@ref(fig:fig-basiscompare) shows three estimates of the second loading (based on the "East" factor for fixed loading Moab, Utah) when the loadings are fit with Fourier bases (using default values for frequency), bisquare bases, and thin-plate spline bases. The estimates for the different basis functions look quite different; this is partly because the corresponding estimated factors are different.
 
 ```{r fig-basiscompare, fig.cap="Posterior mean estimates of the second loading for different style of spatial bases: Fourier (left), bisquare (center), and thin-plate spline (right).", out.width="6.5in", echo=F}
 knitr::include_graphics("basis_comparison3.png")

@@ -28,7 +28,6 @@ Check effective sample size and geweke diagnostic
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 convergence_diag(out.sim)
 }
 \author{

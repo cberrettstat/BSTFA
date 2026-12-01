@@ -17,11 +17,10 @@ Print computation summary
 }
 \examples{
 data(utahDataList)
-attach(utahDataList)
-low.miss <- which(apply(is.na(TemperatureVals), 2, mean)<.02)
-out <- BSTFA(ymat=TemperatureVals[1:50,low.miss],
-  dates=Dates[1:50],
-  coords=Coords[low.miss,],
+low.miss <- which(apply(is.na(utahDataList$TemperatureVals), 2, mean)<.02)
+out <- BSTFA(ymat=utahDataList$TemperatureVals[1:50,low.miss],
+  dates=utahDataList$Dates[1:50],
+  coords=utahDataList$Coords[low.miss,],
   n.factors=2,
   iters=10,
   save.time=TRUE)

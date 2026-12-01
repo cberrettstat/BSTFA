@@ -4,10 +4,12 @@
 \alias{coef.bstfa}
 \title{Coefficients for 'bstfa' Object}
 \usage{
-\method{coef}{bstfa}(object, ...)
+\method{coef}{bstfa}(object, include = "main", ...)
 }
 \arguments{
 \item{object}{A bstfa object.}
+
+\item{include}{Character vector choosing what to return: \code{'main'} (default) for the spatial mean, slope, and seasonal coefficients; \code{'factors'} for the posterior mean factors; and \code{'loadings'} for the posterior mean factor loadings. Any combination may be given.}
 
 \item{...}{Additional arguments passed to or from other methods.}
 }

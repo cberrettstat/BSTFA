@@ -17,7 +17,7 @@ LinkingTo: Rcpp, RcppArmadillo
 LazyData: true
 LazyDataCompression: xz
 Imports: 
-    MASS, RColorBrewer, ggplot2, ggpubr, mgcv, MCMCpack, coda, npreg, matrixcalc, scatterplot3d, sf, Rcpp, lubridate, Matrix, stats, methods, RcppArmadillo, geosphere
-Suggests: knitr, rmarkdown, devtools, kableExtra, bookdown, magick, maps, loo, testthat (>= 3.0.0)
+    MASS, RColorBrewer, ggplot2, ggpubr, mgcv, MCMCpack, coda, npreg, matrixcalc, scatterplot3d, sf, Rcpp, lubridate, Matrix, stats, methods, RcppArmadillo, geosphere, lifecycle
+Suggests: knitr, rmarkdown, devtools, kableExtra, bookdown, magick, maps, loo, ragg, testthat (>= 3.0.0)
 Config/roxygen2/version: 8.0.0
 Config/testthat/edition: 3

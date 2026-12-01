@@ -36,11 +36,10 @@ plot_factor(
 A plot of spatially-dependent parameter values for a grid of interpolated locations.
 }
 \description{
-Plot the temporally-dependent factors.
+Deprecated: use \code{plot(out, type = 'factor')} instead.
 }
 \examples{
 data(out.sim)
-attach(out.sim)
 plot_factor(out.sim, factor=1:4, together=TRUE)
 }
 \author{
