@@ -77,9 +77,9 @@ BSTFA(
 
 \item{n.seasn.knots}{Numeric scalar indicating the number of knots to use for the seasonal basis components. The default value is \code{min(7, ceiling(length(unique(yday(dates)))/3))}, where 7 will capture approximately 2 peaks during the year.}
 
-\item{spatial.style}{Character scalar indicating the style of bases to use for the linear and seasonal components.  Style options are \code{'fourier'} (default), \code{'tps'} for thin plate splines, and \code{'grid'} for multiresolution bisquare bases using knots from a grid across the space.}
+\item{spatial.style}{Character scalar indicating the style of bases to use for the linear and seasonal components.  Style options are \code{'eigen'} (default), \code{'fourier'}, \code{'tps'} for thin plate splines, and \code{'grid'} for multiresolution bisquare bases using knots from a grid across the space.}
 
-\item{n.spatial.bases}{Numeric scalar indicating the number of spatial bases to use when \code{spatial.style} is either \code{'fourier'} or \code{'tps'}. Default value is \code{min(16, ceiling(n.locs/3))}. When \code{spatial.style} is \code{'fourier'}, this value must be an even square number.}
+\item{n.spatial.bases}{Numeric scalar indicating the number of spatial bases to use when \code{spatial.style} is either \code{'eigen'}, \code{'fourier'}, or \code{'tps'}. Default value is \code{min(10, ceiling(n.locs/3))}. When \code{spatial.style} is \code{'fourier'}, this value must be an even square number.}
 
 \item{knot.levels}{Numeric scalar indicating the number of resolutions to use for when \code{spatial.style='grid'} and/or \code{load.style='grid'}.  Default is 2.}
 
@@ -95,15 +95,15 @@ BSTFA(
 
 \item{plot.factors}{Logical scalar indicating whether to plot the fixed factor locations.  Default is \code{FALSE}.}
 
-\item{load.style}{Character scalar indicating the style of spatial bases to use for the spatially-dependent loadings. Options are \code{'fourier'} (default) for the Fourier bases, \code{'tps'} for thin plate splines, and \code{'grid'} for multiresolution bases.  This can be the same as or different than \code{spatial.style}.}
+\item{load.style}{Character scalar indicating the style of spatial bases to use for the spatially-dependent loadings. Options are \code{'eigen'} (default) for eigenvector bases of an exponential spatial correlation matrix, \code{'fourier'} for the Fourier bases, \code{'tps'} for thin plate splines, and \code{'grid'} for multiresolution bases.  This can be the same as or different than \code{spatial.style}.}
 
-\item{n.load.bases}{Numeric scalar indicating the number of bases to use for the spatially-dependent loadings when \code{load.style} is either \code{'fouier'} or \code{'tps'}.  This can be the same as or different than  \code{n.spatial.bases}.  Default is \code{4}. When \code{load.style='fourier'}, this value must be an even square number.}
+\item{n.load.bases}{Numeric scalar indicating the number of bases to use for the spatially-dependent loadings when \code{load.style} is either \code{'eigen'}, \code{'fourier'}, or \code{'tps'}.  This can be the same as or different than  \code{n.spatial.bases}.  Default is \code{4}. When \code{load.style='fourier'}, this value must be an even square number.}
 
 \item{freq.lon}{Numeric scalar used for \code{spatial.style} or \code{load.style} equal to \code{'fourier'} or \code{'eigen'}.  For \code{'fourier'}, this is the frequency used for the first column of \code{coords} (assumed to be longitude) for the Fourier bases. For \code{'eigen'}, this is the range parameter of the exponential spatial correlation matrix used to create the eigenvectors. Default value is \code{2*diff(range(coords[,1]))}.}
 
 \item{freq.lat}{Numeric scalar used for \code{spatial.style} or \code{load.style} equal to \code{'fourier'}.  This is the frequency to use for the second column of \code{coords} (assumed to be latitude) for the Fourier bases. Default value is \code{2*diff(range(coords[,2]))}.}
 
-\item{n.temp.bases}{Numeric scalar indicating the number of Fourier bases to use for the temporally-dependent factors. The default value is 10\% of \code{n.times}.}
+\item{n.temp.bases}{Numeric scalar indicating the number of Fourier bases to use for the temporally-dependent factors. The default value is 10\% of \code{n.times}, rounded down to an even number.}
 
 \item{freq.temp}{Numeric scalar indicating the frequency to use for the Fourier bases of the temporally-dependent factors.  The default value is \code{n.times}.}
 

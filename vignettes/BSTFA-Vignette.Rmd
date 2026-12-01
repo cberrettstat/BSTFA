@@ -129,7 +129,7 @@ out.sim <- BSTFA(ymat=ymat,
              verbose=FALSE)
 ```
 
-The `verbose` argument controls whether or not the function prints status updates during sampling. Although the default value for this is `TRUE`, for the sake of this vignette, `verbose` will always be set to `FALSE`. 
+The `verbose` argument controls whether or not the function prints status messages during sampling. Although the default value for this is `TRUE`, for the sake of this vignette, `verbose` will always be set to `FALSE`. 
 
 The `utahDataList` list object in the `BSTFA` package contains the observed temperature data (`TemperatureVals`), the corresponding dates (`Dates`), the coordinates (`Coords`), and the weather station names (`Locations`).
 
@@ -156,11 +156,11 @@ data(out.sim)
 
 The `BSTFA` and `BSTFAfull` functions return a list object. It should be noted that a user can use all functions within the `BSTFA` package without understanding or using the specific output. We provide these additional details for more in-depth analyses and summaries. Most objects contained in the list are self-explanatory. A few, however, warrant further explanation. 
 
-- Each object that is a parameter (i.e., `beta`) is an MCMC object from the `coda` package [@codapackage] with number of rows equal to the number of MCMC draws.
+- Each object that is a parameter (i.e., `beta`) is an MCMC object from the `coda` package [@codapackage] with number of rows equal to the number of MCMC draws. Rather than indexing the list directly, use `get_draws(out, "beta")` to extract a parameter, `get_loadings()` and `get_factors()` for posterior summaries of the loadings and factors, and `get_data()` for the observed data and dimensions.
 
-- `time.data` is a matrix with number of rows equal to `iters` and columns indicating the computation time (in seconds) for the given parameter on that given iteration. This is the object used to create the `compute_summary` mentioned in Section \@ref(subsec-speed).
+- `time.data` is a matrix with number of rows equal to `iters` and columns indicating the computation time (in seconds) for the given parameter on that given iteration. It is `NULL` unless `save.time = TRUE`. This is the object used to create the `compute_summary` mentioned in Section \@ref(subsec-speed).
 
-- `y.missing` is a matrix with number of rows equal to the number of missing data points in `ymat` and number of columns equal to the number of MCMC draws. These are posterior draws from relevant distributions of the missing values of `ymat`. If `save.missing=FALSE` in the function, this will be `NULL`.
+- `y.missing` is a matrix with number of rows equal to the number of missing data points in `ymat` and number of columns equal to the number of MCMC draws. These are posterior draws from relevant distributions of the missing values of `ymat`. If `save.missing=FALSE` in the function, this will be `NA`.
 
 - `model.matrices` stores all basis function matrices and other useful matrices for calculating $Y$ (more details given in Section \@ref(sec-methods)).
 
@@ -424,7 +424,7 @@ where $\phi$ is the rate parameter of the gamma distribution. Table \@ref(tab:ta
 kable(
   data.frame(
     "Argument" = c("\\texttt{linear}", "\\texttt{beta}", "\\texttt{alpha.prec}", "\\texttt{tau2.gamma}", "\\texttt{tau2.phi}"),
-    "Default Value" = c("\\texttt{TRUE}", "\\texttt{NULL}", "\\texttt{1e-5}", "\\texttt{2}", "\\texttt{1e-6}"),
+    "Default Value" = c("\\texttt{TRUE}", "\\texttt{NULL}", "\\texttt{1e-5}", "\\texttt{2}", "\\texttt{1e-7}"),
     "Description" = c(
       "TRUE/FALSE value indicating whether the linear component is included in the model.",
       "Vector of starting values for $\\boldsymbol{\\beta}$ of length $n \\times 1$; if none is supplied, realistic starting values are calculated.",
@@ -634,15 +634,15 @@ Once again, the hyperparameters for the variance take the same argument values a
 kable(
   data.frame(
     "Argument" = c("\\texttt{spatial.style}", "\\texttt{n.spatial.bases}", "\\texttt{load.style}", "\\texttt{n.load.bases}", "\\texttt{freq.lon}", "\\texttt{freq.lat}", "\\texttt{n.temp.bases}", "\\texttt{freq.temp}", "\\texttt{knot.levels}", "\\texttt{max.knot.dist}", "\\texttt{premade.knots}", "\\texttt{plot.knots}"),
-    "Default Value" = c("\\texttt{'fourier'}", "\\texttt{8}", "\\texttt{'fourier'}", "\\texttt{6}", "\\texttt{4*diff(range(coords[,1]))}", "\\texttt{4*diff(range(coords[,2]))}", "\\texttt{floor(n.times/10)}", "\\texttt{n.times}", "\\texttt{2}", "\\texttt{mean(dist(coords))}", "\\texttt{NULL}", "\\texttt{FALSE}"),
+    "Default Value" = c("\\texttt{'eigen'}", "\\texttt{min(10, ceiling(n.locs/3))}", "\\texttt{'eigen'}", "\\texttt{4}", "\\texttt{2*diff(range(coords[,1]))}", "\\texttt{2*diff(range(coords[,2]))}", "\\texttt{floor(0.1*n.times)}, minus 1 if odd", "\\texttt{n.times}", "\\texttt{2}", "\\texttt{mean(dist(coords))}", "\\texttt{NULL}", "\\texttt{FALSE}"),
     "Description" = c(
-      "Indicates which type of basis functions to use for the linear and seasonal components. The default is \\texttt{'fourier'}. Other values accepted are \\texttt{'grid'} (for multiresolution bisquare bases) and \\texttt{'tps'} (for thin-plate splines).",
-      "Number of basis functions to use for the linear and seasonal components. For Fourier bases, this value is $R_s$. For bisquare bases, this value is ignored. For thin-plate spline bases, the number of bases is \\texttt{floor(sqrt(n.spatial.bases))\\^2} to create an even grid.", 
+      "Indicates which type of basis functions to use for the linear and seasonal components. The default is \\texttt{'eigen'}, which uses eigenvectors of an exponential spatial correlation matrix. Other values accepted are \\texttt{'fourier'} (for Fourier bases), \\texttt{'grid'} (for multiresolution bisquare bases), and \\texttt{'tps'} (for thin-plate splines).",
+      "Number of basis functions to use for the linear and seasonal components. For eigen and Fourier bases, this value is $R_s$. For bisquare bases, this value is ignored. For thin-plate spline bases, the number of bases is \\texttt{floor(sqrt(n.spatial.bases))\\^2} to create an even grid.", 
       "The same as \\texttt{spatial.style} but for the factor loadings.  This does not have to be the same bases as \\texttt{spatial.style}.", 
       "The same as \\texttt{n.spatial.bases} but for the factor loadings.  This does not have to be the same vvalue as \\texttt{n.spatial.bases}.",
       "Spatial range parameter for the eigenvalue bases ($\\phi$).  For the Fourier bases, this is the frequency for longitude ($f_{s_{[1]}}$; or, if using other coordinate system, the first coordinate value). Default value is two times the range of the longitude coordinates. If not using \\texttt{'eigen'} or \\texttt{'fourier'}, this argument is not used.", 
       "Same as \\texttt{freq.lon} for the Fourier bases but for latitude (or the second coordinate value).", 
-      "Number of Fourier basis functions to use for the temporally-dependent factors. This value is $R_t$. The default value is \\texttt{floor(n.times/10)}.", 
+      "Number of Fourier basis functions to use for the temporally-dependent factors. This value is $R_t$. The default value is 10\\% of \\texttt{n.times}, rounded down to an even number.", 
       "Frequency of the Fourier bases functions for the temporally-dependent factors. This value is $f_t$. Default value is $T$ (\\texttt{n.times}).",
       "The number of resolutions when using the bisquare basis functions. If not using bisquare bases, this argument is not used.",
       "The distance beyond which a location is considered 'too far' from a knot, meaning its basis function value associated with that knot evaluates to zero. If not using bisquare bases, this argument is not used.",
@@ -712,7 +712,7 @@ Because Ibapah, Utah is the first fixed loading location (western-most red dot i
 
 ## Basis Function Details
 
-The choice of basis functions is assigned using the `spatial.style` and `load.style` arguments. The `spatial.style` argument controls which basis functions to use for the linear and seasonal components ($\mathbf{B_\beta}$ and each $\mathbf{B}_{\xi_j}$) while the `load.style` argument controls the basis functions for the factor loadings ($\mathbf{Q^S}$). The number of bases for the linear and seasonal components is specified with the argument `n.spatial.bases` while the loadings use the argument `n.load.bases`. The values given to `spatial.style` and `load.style` need not be the same, nor do `n.spatial.bases` and `n.load.bases`. The default value for both style arguments is `"fourier"`. The only basis functions used for the temporally-dependent factors are Fourier bases.
+The choice of basis functions is assigned using the `spatial.style` and `load.style` arguments. The `spatial.style` argument controls which basis functions to use for the linear and seasonal components ($\mathbf{B_\beta}$ and each $\mathbf{B}_{\xi_j}$) while the `load.style` argument controls the basis functions for the factor loadings ($\mathbf{Q^S}$). The number of bases for the linear and seasonal components is specified with the argument `n.spatial.bases` while the loadings use the argument `n.load.bases`. The values given to `spatial.style` and `load.style` need not be the same, nor do `n.spatial.bases` and `n.load.bases`. The default value for both style arguments is `"eigen"`, which uses eigenvectors of an exponential spatial correlation matrix. The only basis functions used for the temporally-dependent factors are Fourier bases.
 
 ### Fourier Bases
 
@@ -801,7 +801,7 @@ There are few ways to decide which spatial basis functions to use for your data.
 ```{r, eval=FALSE}
 loglik = computeLogLik(out.sim,
                        verbose=FALSE)
-reff <- loo::relative_eff(exp(t(loglik)), chain_id=rep(1, out.sim$draws))
+reff <- loo::relative_eff(exp(t(loglik)), chain_id=rep(1, get_data(out.sim)$n.draws))
 loo::waic(t(loglik))
 loo::loo(t(loglik), r_eff=reff)
 ```

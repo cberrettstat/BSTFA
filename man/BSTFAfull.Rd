@@ -88,7 +88,7 @@ BSTFAfull(
 
 \item{spatial.style}{Character scalar indicating the style of bases to use for the mean, linear, and seasonal components.  Style options are \code{'fourier'}, \code{'tps'} for thin plate splines, and \code{'grid'} (default) for multiresolution bisquare bases using knots from a grid across the space.}
 
-\item{n.spatial.bases}{Numeric scalar indicating the number of spatial bases to use when \code{spatial.style} is either \code{'fourier'} or \code{'tps'}. Default value is \code{min(8, ceiling(n.locs/3))}.}
+\item{n.spatial.bases}{Numeric scalar indicating the number of spatial bases to use when \code{spatial.style} is either \code{'fourier'} or \code{'tps'}. Default value is \code{ceiling(n.locs/2)}.}
 
 \item{knot.levels}{Numeric scalar indicating the number of resolutions to use for when \code{spatial.style='grid'}.  Default is 2.}
 
