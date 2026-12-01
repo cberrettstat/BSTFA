@@ -374,6 +374,119 @@ simulate.bstfa <- function(object, nsim=1, seed=NULL, ...){
 }
 
 
+### Accessors for bstfa objects
+
+# Posterior mean, sd, and interval bounds for each column of a draws matrix
+.bstfa_summarize <- function(sub, ci.level){
+  data.frame(mean=colMeans(sub), sd=apply(sub, 2, sd),
+             lower=apply(sub, 2, quantile, probs=ci.level[1], names=FALSE),
+             upper=apply(sub, 2, quantile, probs=ci.level[2], names=FALSE))
+}
+
+
+#' Posterior draws for one parameter of a 'bstfa' Object
+#'
+#' This function returns the saved MCMC draws for a single parameter, so users do not need to access the object's internal slots directly.
+#' @param out A bstfa object.
+#' @param param Name of the parameter: one of \code{"mu"}, \code{"alpha.mu"}, \code{"tau2.mu"}, \code{"beta"}, \code{"alpha.beta"}, \code{"tau2.beta"}, \code{"xi"}, \code{"alpha.xi"}, \code{"tau2.xi"}, \code{"F.tilde"}, \code{"alphaT"}, \code{"Lambda.tilde"}, \code{"alphaS"}, \code{"tau2.lambda"}, \code{"sig2"}, or \code{"y.missing"}.
+#' @returns An mcmc object with one row per saved draw.  For \code{"y.missing"}, a matrix with one row per missing observation and one column per draw.  Gives an error if the parameter was not estimated for this model.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' dim(get_draws(out.sim, "beta"))
+#' @export
+get_draws <- function(out, param){
+
+  valid <- c("mu", "alpha.mu", "tau2.mu", "beta", "alpha.beta", "tau2.beta",
+             "xi", "alpha.xi", "tau2.xi", "F.tilde", "alphaT", "Lambda.tilde",
+             "alphaS", "tau2.lambda", "sig2", "y.missing")
+  param <- match.arg(param, valid)
+  x <- out[[param]]
+  if(!is.matrix(x)){
+    stop(paste0("'", param, "' was not estimated for this model."))
+  }
+  x
+
+}
+
+
+#' Posterior summaries of loadings for 'bstfa' Objects
+#'
+#' This function returns the posterior loadings (\code{Lambda.tilde}) for each location and factor.  Loadings are identified only through the fixed locations in \code{factors.fixed}, so summaries for other loadings should be interpreted with care.
+#' @param out A bstfa object.
+#' @param factor Integer vector of factors to return.  Default is all factors.
+#' @param summarize Logical scalar.  If \code{TRUE} (default), return a data frame of posterior summaries.  If \code{FALSE}, return an mcmc object of the draws, with one column per location within each factor.
+#' @param ci.level Numeric vector of length 2 giving the lower and upper quantiles of the interval.  Default is \code{c(0.025, 0.975)}.
+#' @returns If \code{summarize=TRUE}, a data frame with one row per location and factor containing \code{station}, \code{factor}, \code{mean}, \code{sd}, \code{lower}, and \code{upper}.  Otherwise an mcmc object.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' head(get_loadings(out.sim))
+#' @export
+get_loadings <- function(out, factor=NULL, summarize=TRUE, ci.level=c(0.025, 0.975)){
+
+  factor <- if(is.null(factor)) seq_len(out$n.factors) else factor
+  grid <- expand.grid(loc=seq_len(out$n.locs), factor=factor)
+  # Each location's loadings occupy one row of Lambda.tilde, factors varying fastest (see predictBSTFA)
+  cols <- (grid$loc - 1)*out$n.factors + grid$factor
+  sub <- as.matrix(get_draws(out, "Lambda.tilde"))[, cols, drop=FALSE]
+
+  if(!summarize){
+    return(coda::as.mcmc(sub))
+  }
+  stations <- rownames(out$coords)
+  if(is.null(stations)) stations <- seq_len(out$n.locs)
+  data.frame(station=stations[grid$loc], factor=grid$factor, .bstfa_summarize(sub, ci.level))
+
+}
+
+
+#' Posterior summaries of factors for 'bstfa' Objects
+#'
+#' This function returns the posterior latent factors (\code{F.tilde}) for each time point and factor.
+#' @param out A bstfa object.
+#' @param factor Integer vector of factors to return.  Default is all factors.
+#' @param summarize Logical scalar.  If \code{TRUE} (default), return a data frame of posterior summaries.  If \code{FALSE}, return an mcmc object of the draws, with one column per time point within each factor.
+#' @param ci.level Numeric vector of length 2 giving the lower and upper quantiles of the interval.  Default is \code{c(0.025, 0.975)}.
+#' @returns If \code{summarize=TRUE}, a data frame with one row per time point and factor containing \code{time}, \code{date} (when \code{dates} are stored in the object), \code{factor}, \code{mean}, \code{sd}, \code{lower}, and \code{upper}.  Otherwise an mcmc object.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' head(get_factors(out.sim, factor=1))
+#' @export
+get_factors <- function(out, factor=NULL, summarize=TRUE, ci.level=c(0.025, 0.975)){
+
+  factor <- if(is.null(factor)) seq_len(out$n.factors) else factor
+  grid <- expand.grid(time=seq_len(out$n.times), factor=factor)
+  # Each factor occupies a block of n.times columns of F.tilde, time varying fastest (see predictBSTFA)
+  cols <- (grid$factor - 1)*out$n.times + grid$time
+  sub <- as.matrix(get_draws(out, "F.tilde"))[, cols, drop=FALSE]
+
+  if(!summarize){
+    return(coda::as.mcmc(sub))
+  }
+  dates <- if(is.null(out$dates)) NULL else as.character(out$dates)[grid$time]
+  data.frame(time=grid$time, date=dates, factor=grid$factor, .bstfa_summarize(sub, ci.level))
+
+}
+
+
+#' Observed data and dimensions for 'bstfa' Objects
+#'
+#' This function returns the observed data matrix with \code{NA} for missing entries, along with the dates, coordinates, and model dimensions.
+#' @param out A bstfa object.
+#' @returns A list with elements \code{y} (an \code{n.times} by \code{n.locs} matrix with \code{NA} for missing observations), \code{dates}, \code{coords}, \code{n.times}, \code{n.locs}, \code{n.factors}, and \code{n.draws}.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' names(get_data(out.sim))
+#' @export
+get_data <- function(out){
+
+  list(y=matrix(.bstfa_observed(out), nrow=out$n.times, ncol=out$n.locs,
+                dimnames=.bstfa_dimnames(out)),
+       dates=out$dates, coords=out$coords, n.times=out$n.times, n.locs=out$n.locs,
+       n.factors=out$n.factors, n.draws=out$draws)
+
+}
+
+
 #' Coefficients for 'bstfa' Object
 #'
 #' This function provides the posterior mean values for main-effects coefficients. 
