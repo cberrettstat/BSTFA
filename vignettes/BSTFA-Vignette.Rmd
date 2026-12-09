@@ -103,30 +103,11 @@ kable(
 The `BSTFA` and `BSTFAfull` functions are demonstrated below. Additional Markov-chain Monte Carlo (MCMC) arguments such as `iters`, `thin`, and `burn` have default values, but they can be specified as in any Bayesian model to control the number of posterior draws. Although the `BSTFA` function is much faster than the fully-parameterized `BSTFAfull` function, it is still an MCMC with many parameters and will need many draws to fully represent the posterior distributions.  Except for the model comparison figures (where plots were created outside the vignette), for the sake of keeping the vignette's compile time short, we use a data set in the package called `out.sim` which is output from the `BSTFA` function on a simulated data set and is included in the package. 
 
 ```{r bstfaoutput, eval=F}
-#Code used to create the "out.sim" data object in the BSTFA package. 
-#Note: Not run within this vignette.
-
-#Load the data
-data(out.sim)
-
-#Set seed and fixed locations for the loadings
-set.seed(173)
-ff <- c(
-33, #west
-31, #south
-7, #north
-49 #east
-)
-
-coordsmat <- coordsmat[,1:2]
-out.sim <- BSTFA(ymat=ymat, 
-             dates=dates, 
-             coords=coordsmat, 
-             iters=1000, 
-             thin=2,
-             save.missing=F, 
-             factors.fixed=ff,
-             verbose=FALSE)
+#The out.sim data set is created by the script data-raw/out.sim.R in the package source.
+#The script simulates data on a 20 by 20 grid and fits the model as shown below.
+out.sim <- BSTFA(ymat=ymat, dates=dates, coords=coordsmat,
+                 iters=1000, thin=2, save.missing=FALSE,
+                 factors.fixed=c(33, 31, 7, 49), verbose=FALSE)
 ```
 
 The `verbose` argument controls whether or not the function prints status messages during sampling. Although the default value for this is `TRUE`, for the sake of this vignette, `verbose` will always be set to `FALSE`. 
@@ -156,7 +137,7 @@ data(out.sim)
 
 The `BSTFA` and `BSTFAfull` functions return a list object. It should be noted that a user can use all functions within the `BSTFA` package without understanding or using the specific output. We provide these additional details for more in-depth analyses and summaries. Most objects contained in the list are self-explanatory. A few, however, warrant further explanation. 
 
-- Each object that is a parameter (i.e., `beta`) is an MCMC object from the `coda` package [@codapackage] with number of rows equal to the number of MCMC draws. Rather than indexing the list directly, use `get_draws(out, "beta")` to extract a parameter, `get_loadings()` and `get_factors()` for posterior summaries of the loadings and factors, and `get_data()` for the observed data and dimensions.
+- Each object that is a parameter (i.e., `beta`) is an MCMC object from the `coda` package [@codapackage] with number of rows equal to the number of MCMC draws. Rather than indexing the list directly, use `get_draws(out, "beta")` to extract a parameter, `get_loadings()` and `get_factors()` for posterior summaries of the loadings and factors, `get_data()` for the observed data and dimensions, `get_settings()` for the model configuration, and `get_basis()` for the basis matrices.
 
 - `time.data` is a matrix with number of rows equal to `iters` and columns indicating the computation time (in seconds) for the given parameter on that given iteration. It is `NULL` unless `save.time = TRUE`. This is the object used to create the `compute_summary` mentioned in Section \@ref(subsec-speed).
 

@@ -3,7 +3,7 @@
 ## New features
 
 * S3 methods for 'bstfa' objects: `fitted()`, `residuals()`, `sigma()`, `logLik()`, `deviance()`, `nobs()`, `predict()`, and `simulate()`.
-* Accessors for 'bstfa' objects: `get_draws()`, `get_loadings()`, `get_factors()`, and `get_data()`, so users need not access internal slots directly.
+* Accessors for 'bstfa' objects: `get_draws()`, `get_loadings()`, `get_factors()`, and `get_data()`, `get_settings()`, and `get_basis()`, so users need not access internal slots directly.
 * `coef()` takes an `include` argument, so factor and loading estimates can be returned with the main coefficients.
 * `print()` for 'bstfa' objects gives a compact summary. The element descriptions moved to the new `?bstfa-object` help topic.
 * Package help page: `?BSTFA-package`.

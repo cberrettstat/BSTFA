@@ -482,10 +482,55 @@ print.bstfa <- function(x, ...){
       cat("  Loading bases: ", out$load.style, " (", out$n.load.bases, ")\n", sep="")
     }
   }
-  cat("  Saved draws:   ", out$draws, " (from ", out$iters, " iterations)\n", sep="")
+  sampling <- if(is.null(out$burn) || is.null(out$thin)) "" else paste0("; burn-in ", out$burn, ", thin ", out$thin)
+  cat("  Saved draws:   ", out$draws, " (from ", out$iters, " iterations", sampling, ")\n", sep="")
   cat("  Residual SD:   ", format(sigma(out), digits=3), " (posterior mean)\n", sep="")
 
   invisible(x)
+
+}
+
+
+#' Model settings for 'bstfa' Objects
+#'
+#' This function returns the settings used to fit the model, such as its dimensions, which components were fit, the basis styles and numbers of bases, and the spatial frequencies. Settings that do not apply to the fit (for example, \code{n.load.bases} for \code{BSTFAfull()}) are omitted.
+#' @param out A bstfa object.
+#' @returns A named list of settings.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' str(get_settings(out.sim))
+#' @export
+get_settings <- function(out){
+
+  keys <- c("n.times", "n.locs", "n.factors", "n.seasn.knots", "n.spatial.bases", "n.load.bases",
+            "n.temp.bases", "freq.temp", "spatial.style", "load.style", "knot.levels", "freq.lon",
+            "freq.lat", "latlon", "mean", "linear", "seasonal", "factors", "factors.fixed", "iters", "thin", "burn", "draws")
+  settings <- out[intersect(keys, names(out))]
+  settings[!vapply(settings, is.null, logical(1))]
+
+}
+
+
+#' Basis matrices for 'bstfa' Objects
+#'
+#' This function lists or returns the basis function matrices used to fit the model. Which matrices are available depends on the model options; for example, \code{QS} is only stored when factors are fit.
+#' @param out A bstfa object.
+#' @param which Name of one basis matrix to return. If \code{NULL} (default), the function returns the names of the matrices available for this fit.
+#' @returns If \code{which} is \code{NULL}, a character vector of available names. Otherwise, the requested matrix.
+#' @author Candace Berrett and Adam Simpson
+#' @examples
+#' get_basis(out.sim)
+#' dim(get_basis(out.sim, "newS"))
+#' @export
+get_basis <- function(out, which=NULL){
+
+  available <- names(out$model.matrices)
+  if(is.null(which)) return(available)
+  if(length(which) != 1 || !which %in% available){
+    stop(paste0("Basis '", paste(which, collapse=", "), "' is not available for this model fit. Available bases: ",
+                paste(available, collapse=", "), "."))
+  }
+  out$model.matrices[[which]]
 
 }
 

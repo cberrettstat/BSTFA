@@ -1,6 +1,6 @@
 #' Structure of a 'bstfa' object
 #'
-#' \code{BSTFA()} and \code{BSTFAfull()} return a list with class \code{'bstfa'}. Most users need only the methods (\code{print()}, \code{summary()}, \code{coef()}, \code{plot()}, \code{predict()}, \code{simulate()}) and the accessors \code{get_draws()}, \code{get_loadings()}, \code{get_factors()}, and \code{get_data()}. The elements are:
+#' \code{BSTFA()} and \code{BSTFAfull()} return a list with class \code{'bstfa'}. Most users need only the methods (\code{print()}, \code{summary()}, \code{coef()}, \code{plot()}, \code{predict()}, \code{simulate()}) and the accessors \code{get_draws()}, \code{get_loadings()}, \code{get_factors()}, \code{get_data()}, \code{get_settings()}, and \code{get_basis()}. The elements are:
 #' \describe{
 #'   \item{mu, alpha.mu, tau2.mu}{Posterior draws for the spatially-dependent mean, its coefficients, and its variance. Only when \code{mean = TRUE}.}
 #'   \item{beta, alpha.beta, tau2.beta}{Posterior draws for the spatially-dependent linear slope, its coefficients, and its variance. Only when \code{linear = TRUE}.}
@@ -13,7 +13,7 @@
 #'   \item{setup.time}{Time taken by model setup.}
 #'   \item{model.matrices}{Basis function matrices used by the model.}
 #'   \item{factors.fixed}{Location indices of the fixed loadings.}
-#'   \item{iters, draws}{Number of MCMC iterations and number of saved draws.}
+#'   \item{iters, burn, thin, draws}{Number of MCMC iterations, burn-in iterations, thinning interval, and number of saved draws (\code{floor((iters - burn) / thin)}).}
 #'   \item{y, ymat, missing}{Observations as a vector (with the most recent imputed values at missing entries), the observed matrix, and a logical vector marking missing entries.}
 #'   \item{coords, dates, doy}{Coordinates, dates, and day of year for each time point.}
 #'   \item{n.times, n.locs, n.factors}{Model dimensions.}

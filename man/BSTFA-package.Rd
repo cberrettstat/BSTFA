@@ -14,7 +14,7 @@ Typical workflow:
 \item Inspect the fit with \code{print()}, \code{summary()}, and \code{coef()}.
 \item Plot results with \code{plot()}, using \code{type} to choose a map, basic, location, annual, or factor plot.
 \item Predict with \code{predict()} and simulate with \code{simulate()}.
-\item Extract posterior draws with \code{get_draws()}, \code{get_loadings()}, \code{get_factors()}, and \code{get_data()}.
+\item Extract posterior draws with \code{get_draws()}, \code{get_loadings()}, \code{get_factors()}, and \code{get_data()}, \code{get_settings()}, and \code{get_basis()}.
 \item Check convergence with \code{plot_trace()} and \code{convergence_diag()}.
 }
 

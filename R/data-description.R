@@ -15,7 +15,7 @@
 
 #' Output of BSTFA evaluated on a simulated data set
 #'
-#' 'bstfa' object named \code{out.sim} containing the output from running the BSTFA function on a small simulated data set.
+#' 'bstfa' object named \code{out.sim} containing the output from running the BSTFA function on a small simulated data set. The data are 79 observations every 14 days from 2001 to 2003 at 70 of 400 locations on a 20 by 20 grid, with no missing values. The model was fit with \code{set.seed(173)}, 1000 MCMC iterations, \code{thin = 2} (250 saved draws), and factors fixed at locations 33, 31, 7, and 49. The script \code{data-raw/out.sim.R} in the package source creates the data set.
 #'
 #' @format See \code{help(BSTFA)} for details of what is included as output from the BSTFA function.
 #' @examples

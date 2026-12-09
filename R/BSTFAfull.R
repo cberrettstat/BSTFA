@@ -762,6 +762,8 @@ BSTFAfull <- function(ymat, dates, coords, iters=10000, n.times=nrow(ymat), n.lo
                 "model.matrices" = model.matrices,
                 "factors.fixed" = factors.fixed,
                 "iters" = iters,
+                "thin" = thin,
+                "burn" = burn,
                 "y" = y,
                 "ymat" = ymat,
                 "missing" = missing,

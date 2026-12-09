@@ -8,7 +8,7 @@
 #' 2. Inspect the fit with `print()`, `summary()`, and `coef()`.
 #' 3. Plot results with `plot()`, using `type` to choose a map, basic, location, annual, or factor plot.
 #' 4. Predict with `predict()` and simulate with `simulate()`.
-#' 5. Extract posterior draws with `get_draws()`, `get_loadings()`, `get_factors()`, and `get_data()`.
+#' 5. Extract posterior draws with `get_draws()`, `get_loadings()`, `get_factors()`, and `get_data()`, `get_settings()`, and `get_basis()`.
 #' 6. Check convergence with `plot_trace()` and `convergence_diag()`.
 #'
 #' See `vignette("BSTFA")` for a worked example, and `?bstfa-object` for the elements of a fitted object.
