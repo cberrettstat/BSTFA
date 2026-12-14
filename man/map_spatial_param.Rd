@@ -12,7 +12,7 @@ map_spatial_param(
   yearscale = TRUE,
   new_x = NULL,
   ci.level = c(0.025, 0.975),
-  fine = 100,
+  fine = 25,
   color.gradient = (grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name =
     "RdBu"))))(fine),
   with.uncertainty = FALSE,

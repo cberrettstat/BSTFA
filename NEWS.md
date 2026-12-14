@@ -24,6 +24,9 @@
 
 ## Other changes
 
+* `map_spatial_param()` (and `plot(type = "map")`) defaults to `fine = 25` instead of 100, shrinking the interpolation grid and plot objects.
+* `plot(type = "map")` stores only the map polygons near the plotting window in the returned ggplot object, so saved maps no longer embed the full world map.
+* `plot(type = "map", map = TRUE)` errors with a helpful message, suggesting close matches, when the region name is not in the map database (e.g. `'UT'` instead of `'utah'`). Previously the error surfaced deep inside `seq()`.
 * Progress output during fitting uses `message()` instead of `cat()`, so it can be silenced with `suppressMessages()`.
 * Examples no longer use `attach()`.
 * Runtime guidance added to the `BSTFA()` help page.

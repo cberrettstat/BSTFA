@@ -590,7 +590,7 @@ plot_spatial_param = function(out, parameter, loadings=1, type='mean', ci.level=
 #' @export map_spatial_param
 map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
                     yearscale=TRUE, new_x=NULL,
-                    ci.level=c(0.025, 0.975), fine=100,
+                    ci.level=c(0.025, 0.975), fine=25,
                     color.gradient=grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name='RdBu')))(fine),
                     with.uncertainty=FALSE, map=FALSE, state=FALSE, location=NULL,
                     addthin=1, collims=NULL, printmap=FALSE) {
@@ -605,7 +605,7 @@ map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
 # Internal implementation, called by plot() and other package code
 .map_spatial_param_impl = function(out, parameter='slope', loadings=1, type='mean',
                     yearscale=TRUE, new_x=NULL,
-                    ci.level=c(0.025, 0.975), fine=100,
+                    ci.level=c(0.025, 0.975), fine=25,
                     color.gradient=grDevices::colorRampPalette(rev(RColorBrewer::brewer.pal(9, name='RdBu')))(fine),
                     with.uncertainty=FALSE, map=FALSE, state=FALSE, location=NULL,
                     addthin=1, collims=NULL, printmap=FALSE) {
@@ -614,13 +614,30 @@ map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
     if (!requireNamespace("maps", quietly = TRUE)) {
       stop("Package 'maps' is required by ggplot2::map_data(), but is not installed.")
     }
-    if (!state) {
-      map_data_loc <- ggplot2::map_data('world')[ggplot2::map_data('world')$region == location,]
-      full_map <- ggplot2::map_data('world')
-    }
-    if (state) {
-      map_data_loc <- ggplot2::map_data('state')[ggplot2::map_data('state')$region == location,]
-      full_map = ggplot2::map_data('state')
+    map.db <- if (state) ggplot2::map_data('state') else ggplot2::map_data('world')
+    full_map <- map.db
+    map_data_loc <- map.db[map.db$region == location,]
+    if (nrow(map_data_loc) == 0) {
+      db.name <- if (state) 'state' else 'world'
+      if (is.null(location)) {
+        stop(paste0("When map=TRUE, 'location' must be a region name, such as 'utah' (state maps) or 'france' (world maps)."), call.=FALSE)
+      }
+      exact.case <- unique(map.db$region)[tolower(unique(map.db$region)) == tolower(location)]
+      if (length(exact.case) > 0) {
+        stop(paste0("No region named '", location, "' was found in the ", db.name,
+                    " map database. Did you mean '", exact.case[1],
+                    "'? Region names are lowercase full names."), call.=FALSE)
+      }
+      candidates <- sort(unique(map.db$region))
+      close <- utils::head(candidates[agrep(location, candidates, max.distance=0.25)], 5)
+      hint <- if (length(close) > 0) {
+        paste0(" Closest matches: ", paste0("'", close, "'", collapse=", "), ".")
+      } else {
+        paste0(" Region names are lowercase full names, e.g. ",
+               if (state) "'utah'" else "'france'", ".")
+      }
+      stop(paste0("No region named '", location, "' was found in the ", db.name,
+                  " map database.", hint), call.=FALSE)
     }
 
     predloc <- expand.grid(seq(min(map_data_loc[,1]),
@@ -886,6 +903,21 @@ map_spatial_param = function(out, parameter='slope', loadings=1, type='mean',
     }
 
     predloc.inside = predloc[inside, ]
+
+    ## Trim the background maps to the plotting window (coords +/- 1, as in
+    ## coord_fixed below). The full world map is ~100k rows and would
+    ## otherwise be stored inside every returned ggplot object. Whole
+    ## polygons (by 'group') are kept so borders remain closed.
+    xlim <- c(min(out$coords[,1])-1, max(out$coords[,1])+1)
+    ylim <- c(min(out$coords[,2])-1, max(out$coords[,2])+1)
+    .in_window = function(map_df, buffer=1) {
+      hits <- map_df$long >= (xlim[1]-buffer) & map_df$long <= (xlim[2]+buffer) &
+              map_df$lat  >= (ylim[1]-buffer) & map_df$lat  <= (ylim[2]+buffer)
+      map_df[map_df$group %in% unique(map_df$group[hits]), ]
+    }
+    full_map <- .in_window(full_map)
+    map_data_loc <- .in_window(map_data_loc)
+
     if(is.null(collims)){
       if (!with.uncertainty) {
       max_value = max(abs(min(predloc.inside$predm)),abs(max(predloc.inside$predm)))

@@ -70,12 +70,13 @@ summary.bstfa <- function(object, ...){
 #' @param location If \code{type='map'} and \code{map=TRUE}, the region name to draw, such as \code{'utah'}. If \code{type='annual'} or \code{type='location'}, either a single integer indicating the location in the data set to plot or a vector of length 2 providing the longitude and latitude of the new location.
 #' @param loadings If \code{plot.param='lambda'}, an integer indicating which factor loading to plot.
 #' @param factor If \code{type='factor'}, an integer or vector of integers specifying which factor(s) to plot.
-#' @returns A plot of the selected parameter or variable.  If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.  
+#' @param draw Logical scalar. If \code{TRUE} (default), draw the plot. If \code{FALSE}, do not draw; return the ggplot object instead. Used only for \code{type='map'} and \code{type='basic'}, so the plot can be combined with other plots, for example with \code{patchwork}.
+#' @returns A plot of the selected parameter or variable.  For \code{type='map'} and \code{'basic'}, the ggplot object is returned invisibly when \code{draw=TRUE} and visibly when \code{draw=FALSE}. If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.  
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' plot(out.sim, fine=25)
 #' @export 
-plot.bstfa <- function(x, ..., plot.param='beta', type='map', location=1, loadings=NULL, factor=1){
+plot.bstfa <- function(x, ..., plot.param='beta', type='map', location=1, loadings=NULL, factor=1, draw=TRUE){
   
   out <- x
   
@@ -93,11 +94,17 @@ plot.bstfa <- function(x, ..., plot.param='beta', type='map', location=1, loadin
   }
 
   if(type=="map"){
-    print(.map_spatial_param_impl(out, parameter=var.to.plot, loadings=loadings, type='mean', location=if(is.character(location)) location else NULL, ...))
+    m <- .map_spatial_param_impl(out, parameter=var.to.plot, loadings=loadings, type='mean', location=if(is.character(location)) location else NULL, ...)
+    if(!draw) return(m)
+    print(m)
+    return(invisible(m))
   }
 
   if(type=="basic"){
-    print(.plot_spatial_param_impl(out, parameter=var.to.plot, loadings=loadings, type='mean', ...))
+    m <- .plot_spatial_param_impl(out, parameter=var.to.plot, loadings=loadings, type='mean', ...)
+    if(!draw) return(m)
+    print(m)
+    return(invisible(m))
   }
   
   if(type=="location"){

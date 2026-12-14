@@ -11,7 +11,8 @@
   type = "map",
   location = 1,
   loadings = NULL,
-  factor = 1
+  factor = 1,
+  draw = TRUE
 )
 }
 \arguments{
@@ -28,9 +29,11 @@
 \item{loadings}{If \code{plot.param='lambda'}, an integer indicating which factor loading to plot.}
 
 \item{factor}{If \code{type='factor'}, an integer or vector of integers specifying which factor(s) to plot.}
+
+\item{draw}{Logical scalar. If \code{TRUE} (default), draw the plot. If \code{FALSE}, do not draw; return the ggplot object instead. Used only for \code{type='map'} and \code{type='basic'}, so the plot can be combined with other plots, for example with \code{patchwork}.}
 }
 \value{
-A plot of the selected parameter or variable.  If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.
+A plot of the selected parameter or variable.  For \code{type='map'} and \code{'basic'}, the ggplot object is returned invisibly when \code{draw=TRUE} and visibly when \code{draw=FALSE}. If \code{type} is 'map' or 'basic' and \code{plot.param} was not estimated in the model fit, a message is shown and the note is returned invisibly as a character string.
 }
 \description{
 This function calls appropriate plotting functions for different bstfa parameters. For more control over specific plotting features, use \code{plot_spatial_param}, \code{plot_factor}, \code{plot_annual}, \code{plot_location}, and \code{map_spatial_param}.
