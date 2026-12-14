@@ -64,6 +64,9 @@ jobs:
         with:
           token: ${{ secrets.RHUB_TOKEN }}
           job-config: ${{ matrix.config.job-config }}
+      # The vignette is a PDF document, which needs LaTeX; not all
+      # R-hub container images ship pdflatex.
+      - uses: r-lib/actions/setup-tinytex@v2
       - uses: r-hub/actions/run-check@v1
         with:
           token: ${{ secrets.RHUB_TOKEN }}
@@ -93,6 +96,9 @@ jobs:
         with:
           job-config: ${{ matrix.config.job-config }}
           token: ${{ secrets.RHUB_TOKEN }}
+      # The vignette is a PDF document, which needs LaTeX; not all
+      # runners ship pdflatex.
+      - uses: r-lib/actions/setup-tinytex@v2
       - uses: r-hub/actions/run-check@v1
         with:
           job-config: ${{ matrix.config.job-config }}

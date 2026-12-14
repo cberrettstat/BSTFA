@@ -9,7 +9,6 @@ inst/doc
 .positai
 id_ed25519_github*
 AGENTS.md
-
 # Compiled build artifacts
 src/*.so
 src/*.o

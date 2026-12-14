@@ -10,3 +10,4 @@
 ^AGENTS\.md$
 ^data-raw$
 ^id_ed25519_github(\.pub)?$
+^.github$
