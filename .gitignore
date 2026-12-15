@@ -13,3 +13,7 @@ AGENTS.md
 src/*.so
 src/*.o
 .DS_Store
+!inst/doc/
+!inst/doc/BSTFA-Vignette.pdf
+!build/
+!build/vignette.rds
