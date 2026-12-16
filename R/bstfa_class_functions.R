@@ -301,7 +301,7 @@ nobs.bstfa <- function(object, ...){
 #' @param new_x If the original model included covariates \code{x}, include the same covariates for prediction at new locations.
 #' @param pred.int Logical scalar indicating whether to include additional uncertainty for posterior predictive intervals.  Default is \code{FALSE}.
 #' @param ... Additional arguments passed to or from other methods.  Not used.
-#' @returns A matrix or vector of predicted values.  See \code{predictBSTFA()}.
+#' @returns A matrix or vector of predicted values.  See \code{predictBSTFA()}.  When the data contain missing observations, calling this function on all observed locations (the default \code{newdata=NULL}) with \code{pred.int=TRUE} also provides posterior draws for the missing entries.  These draws have the same posterior predictive distribution as the imputations stored in \code{y.missing} when fitting with \code{save.missing=TRUE}, so \code{predict()} can be used to impute missing values without storing \code{y.missing}.
 #' @author Candace Berrett and Adam Simpson
 #' @examples
 #' predict(out.sim, newdata=1:2)

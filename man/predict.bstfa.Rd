@@ -30,7 +30,7 @@
 \item{...}{Additional arguments passed to or from other methods.  Not used.}
 }
 \value{
-A matrix or vector of predicted values.  See \code{predictBSTFA()}.
+A matrix or vector of predicted values.  See \code{predictBSTFA()}.  When the data contain missing observations, calling this function on all observed locations (the default \code{newdata=NULL}) with \code{pred.int=TRUE} also provides posterior draws for the missing entries.  These draws have the same posterior predictive distribution as the imputations stored in \code{y.missing} when fitting with \code{save.missing=TRUE}, so \code{predict()} can be used to impute missing values without storing \code{y.missing}.
 }
 \description{
 This function is a thin wrapper around \code{predictBSTFA()}.  With \code{newdata=NULL} (default), it predicts at all observed locations.  With \code{newdata} an integer vector of observed location indices, it predicts at those locations.  With \code{newdata} an n by 2 matrix of longitude-latitude coordinates, it predicts at new locations.

@@ -47,7 +47,7 @@ BSTFA(
   burn = floor(iters * 0.5),
   latlon = FALSE,
   verbose = TRUE,
-  save.missing = TRUE,
+  save.missing = FALSE,
   save.time = FALSE,
   marginalize = FALSE
 )
@@ -135,7 +135,7 @@ BSTFA(
 
 \item{verbose}{Logical scalar indicating whether or not to print the status of the MCMC process.  If \code{TRUE} (default), the function will print every time an additional 10\% of the MCMC process is completed.}
 
-\item{save.missing}{Logical scalar indicating whether or not to save the MCMC draws for the missing observations.  If \code{TRUE} (default), the function will save an additional MCMC object containing the MCMC draws for each missing observation.  Use \code{FALSE} to save file space and memory.}
+\item{save.missing}{Logical scalar indicating whether or not to save the MCMC draws for the missing observations.  If \code{TRUE}, the function will save an additional MCMC object containing the MCMC draws for each missing observation.  Default is \code{FALSE} to save file space and memory; posterior imputations of the missing values can still be obtained with \code{predict(..., pred.int=TRUE)}.}
 
 \item{save.time}{Logical scalar indicating whether to save the computation time for each MCMC iteration.  Default value is \code{FALSE}.  When \code{FALSE}, the function \code{compute_summary()} will not be useful.}
 
@@ -187,7 +187,6 @@ out <- BSTFA(ymat=out.sim$ymat[1:30,1:10],
   dates=out.sim$dates[1:30],
   coords=out.sim$coords[1:10,],
   iters=250, 
-  save.missing=FALSE, 
  n.factors=2)
 }
 \author{

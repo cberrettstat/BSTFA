@@ -8,6 +8,7 @@
 * `print()` for 'bstfa' objects gives a compact summary. The element descriptions moved to the new `?bstfa-object` help topic.
 * Package help page: `?BSTFA-package`.
 * The vignette uses the `plot()` and `predict()` methods.
+* The vignette is now an HTML document (built with `bookdown::html_vignette2`) rather than a PDF.
 
 ## Deprecations
 
@@ -16,15 +17,12 @@
 
 ## Bug fixes
 
-* `plot()` draws the plot for `type = "map"` and `type = "basic"`. Previously the plot was created and discarded.
-* `plot(type = "basic")` no longer always stops with an error.
-* `plot()` returns a note, rather than failing, when the requested `plot.param` was not estimated in the model fit.
-* `plot(type = "map", map = TRUE, location = "utah")` passes the region name to the map.
-* `plot()` passes additional arguments (such as `fine`, `truth`, or `together`) to the underlying plotting function.
 
 ## Other changes
 
-* `map_spatial_param()` (and `plot(type = "map")`) defaults to `fine = 25` instead of 100, shrinking the interpolation grid and plot objects.
+* `save.missing` now defaults to `FALSE` in `BSTFA()` and `BSTFAfull()`, so draws of the missing observations are no longer stored by default. `predict(..., pred.int=TRUE)` provides posterior predictive draws for the missing entries, which can be used to impute them.
+
+* `map_spatial_param()` (and `plot(type = "map")`) defaults to `fine = 25` instead of 100, decreasing the interpolation grid and plot objects.
 * `plot(type = "map")` stores only the map polygons near the plotting window in the returned ggplot object, so saved maps no longer embed the full world map.
 * `plot(type = "map", map = TRUE)` errors with a helpful message, suggesting close matches, when the region name is not in the map database (e.g. `'UT'` instead of `'utah'`). Previously the error surfaced deep inside `seq()`.
 * Progress output during fitting uses `message()` instead of `cat()`, so it can be silenced with `suppressMessages()`.

@@ -55,7 +55,7 @@
 #' @param adapt.epsilon Numeric scalar indicating the small value to add to the proposal standard deviations when using the adaptive Metropolis random walk algorithms.  Default is \code{1e-20}.
 #' @param latlon Logical scalar indicating whether to use euclidean distance (\code{FALSE}; default) or great circle distance (\code{TRUE}).
 #' @param verbose Logical scalar indicating whether or not to print the status of the MCMC process.  If \code{TRUE} (default), the function will print every time an additional 10% of the MCMC process is completed.
-#' @param save.missing Logical scalar indicating whether or not to save the MCMC draws for the missing observations.  If \code{TRUE} (default), the function will save an additional MCMC object containing the MCMC draws for each missing observation.  Use \code{FALSE} to save file space and memory.
+#' @param save.missing Logical scalar indicating whether or not to save the MCMC draws for the missing observations.  If \code{TRUE}, the function will save an additional MCMC object containing the MCMC draws for each missing observation.  Default is \code{FALSE} to save file space and memory; posterior imputations of the missing values can still be obtained with \code{predict(..., pred.int=TRUE)}.
 #' @param save.time Logical scalar indicating whether to save the computation time for each MCMC iteration.  Default value is \code{FALSE}.  When \code{FALSE}, the function \code{compute_summary()} will not be useful.
 #' @importFrom matrixcalc vec
 #' @importFrom mgcv cSplineDes
@@ -108,7 +108,6 @@
 #' coords=out.sim$coords[1:10,],
 #' iters=100, 
 #' spatial.style="eigen",
-#' save.missing=FALSE, 
 #' n.factors=2)
 #' @export BSTFAfull
 BSTFAfull <- function(ymat, dates, coords, iters=10000, n.times=nrow(ymat), n.locs=ncol(ymat), x=NULL,
@@ -128,7 +127,7 @@ BSTFAfull <- function(ymat, dates, coords, iters=10000, n.times=nrow(ymat), n.lo
                      thin=1, burn=floor(iters*0.5),
                      c.omega=matrix(0.001, n.factors, n.factors), c.phi.lambda=rep(0.001, n.factors),
                      adapt.iter=(burn+10), adapt.epsilon=1e-20, latlon=FALSE,
-                     verbose=TRUE, save.missing=TRUE, save.time=FALSE) {
+                     verbose=TRUE, save.missing=FALSE, save.time=FALSE) {
 
 
   start <- Sys.time()
