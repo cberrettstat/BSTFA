@@ -186,7 +186,7 @@ set.seed(240)
 out <- BSTFA(ymat=out.sim$ymat[1:30,1:10],
   dates=out.sim$dates[1:30],
   coords=out.sim$coords[1:10,],
-  iters=250, 
+  iters=100, 
  n.factors=2)
 }
 \author{

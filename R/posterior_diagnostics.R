@@ -73,8 +73,17 @@ compute_summary = function(out) {
 #' @returns A list containing the parameters not meeting the convergence cutoff criteria.
 #' @author Adam Simpson and Candace Berrett
 #' @examples
-#' data(out.sim)
-#' convergence_diag(out.sim)
+#' ## A small fit (few locations, no seasonal component) keeps the
+#' ## number of parameters, and hence the run time, low.
+#' set.seed(240)
+#' out <- BSTFA(ymat=out.sim$ymat[1:30,1:10],
+#'   dates=out.sim$dates[1:30],
+#'   coords=out.sim$coords[1:10,],
+#'   iters=100,
+#'   seasonal=FALSE,
+#'   n.factors=2,
+#'   verbose=FALSE)
+#' convergence_diag(out)
 #' @importFrom coda effectiveSize
 #' @importFrom coda geweke.diag
 #' @export convergence_diag
