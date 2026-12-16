@@ -64,14 +64,20 @@ jobs:
         with:
           token: ${{ secrets.RHUB_TOKEN }}
           job-config: ${{ matrix.config.job-config }}
-      # The vignette is a PDF document, which needs LaTeX; not all
-      # R-hub container images ship pdflatex. Some container images
+      # R CMD check builds the PDF reference manual, which needs LaTeX;
+      # not all R-hub container images ship pdflatex. Some container images
       # already have it (or a TinyTeX), and the TinyTeX action does
       # not work in every container, so install only when missing.
       - id: has-pdflatex
         run: echo "found=$(command -v pdflatex >/dev/null 2>&1 && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - if: ${{ steps.has-pdflatex.outputs.found == 'false' }}
         uses: r-lib/actions/setup-tinytex@v2
+      # R CMD build renders the HTML vignette, which needs pandoc;
+      # install it only when the container image lacks it.
+      - id: has-pandoc
+        run: echo "found=$(command -v pandoc >/dev/null 2>&1 && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.has-pandoc.outputs.found == 'false' }}
+        uses: r-lib/actions/setup-pandoc@v2
       - uses: r-hub/actions/run-check@v1
         with:
           token: ${{ secrets.RHUB_TOKEN }}
@@ -101,9 +107,11 @@ jobs:
         with:
           job-config: ${{ matrix.config.job-config }}
           token: ${{ secrets.RHUB_TOKEN }}
-      # The vignette is a PDF document, which needs LaTeX; not all
-      # runners ship pdflatex.
+      # R CMD check builds the PDF reference manual, which needs LaTeX;
+      # not all runners ship pdflatex.
       - uses: r-lib/actions/setup-tinytex@v2
+      # R CMD build renders the HTML vignette, which needs pandoc.
+      - uses: r-lib/actions/setup-pandoc@v2
       - uses: r-hub/actions/run-check@v1
         with:
           job-config: ${{ matrix.config.job-config }}

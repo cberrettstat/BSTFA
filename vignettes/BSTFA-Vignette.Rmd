@@ -1,12 +1,12 @@
 ---
 title: "BSTFA Package"
 output: 
-  bookdown::pdf_document2:
+  bookdown::html_vignette2:
     toc: true
     toc_depth: 3
     number_sections: true
 vignette: >
-  %\VignetteIndexEntry{BSTFA}
+  %\VignetteIndexEntry{BSTFA Package}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 bibliography: references.bib
@@ -16,13 +16,23 @@ abstract: "An overview of the functions for fitting and understanding Bayesian s
 ---
 
 
+```{css, echo=FALSE}
+#TOC:before {
+  content: "Table of Contents";
+  font-size: 1.5em;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 10px;
+}
+```
+
 ```{r setup1, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   cache=FALSE,
   dev = "ragg_png",
-  dpi=250
+  dpi=96
 )
 ```
 
@@ -78,26 +88,24 @@ While each of these sections describes some arguments to the functions, the best
 
 ## Model-Fitting Functions {#subsec-modelfit}
 
-The `BSTFA` package contains two model fitting functions: `BSTFA`, the smoother and computationally-efficient spatio-temporal factor analysis model using basis functions for the factor analysis component; and `BSTFAfull`, the fine-grain but computationally-slower spatio-temporal factor analysis model using Gaussian processes for the factor analysis. Both functions return a $\textit{list}$ object containing all information required to summarize posterior inference, including all posterior draws from each parameter, matrices containing the basis functions, and information about computation time. Each function has only three required arguments, summarized in Table \@ref(tab:tab-required). Other arguments relating to model fitting and prior parameter values will be discussed more fully in Section \@ref(sec-methods).
+The `BSTFA` package contains two model fitting functions: `BSTFA`, the smoother and computationally-efficient spatio-temporal factor analysis model using basis functions for the factor analysis component; and `BSTFAfull`, the fine-grain but computationally-slower spatio-temporal factor analysis model using Gaussian processes for the factor analysis. Both functions return an object of class `bstfa` containing all information required to summarize posterior inference, including all posterior draws from each parameter, matrices containing the basis functions, and information about computation time. Each function has only three required arguments, summarized in Table \@ref(tab:tab-required). Other arguments relating to model fitting and prior parameter values will be discussed more fully in Section \@ref(sec-methods).
 
 ```{r tab-required, results='asis', label="tab-required", echo=FALSE}
 kable(
   data.frame(
-    "Argument" = c("\\texttt{ymat}", "\\texttt{dates}", "\\texttt{coords}"),
+    "Argument" = c("<code>ymat</code>", "<code>dates</code>", "<code>coords</code>"),
     "Description" = c(
       "A matrix of response values. Each row should represent a point in time; each column should represent a specific location. Missing values should be recorded as NA.",
-      "A vector of dates of length \\texttt{nrow(ymat)}. The model functions will transform this vector into 'doy' (day of year) using \\texttt{lubridate::yday()}. Thus, this vector must either be a lubridate or string object with year-month-day format.", 
-      "A matrix of coordinate values with number of rows equal to \\texttt{ncol(ymat)} and 2 columns; if using longitude/latitude, longitude should be the first column."
+      "A vector of dates of length <code>nrow(ymat)</code>. The model functions will transform this vector into 'doy' (day of year) using <code>lubridate::yday()</code>. Thus, this vector must either be a lubridate or string object with year-month-day format.",
+      "A matrix of coordinate values with number of rows equal to <code>ncol(ymat)</code> and 2 columns; if using longitude/latitude, longitude should be the first column."
     ),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Required arguments for the \\texttt{BSTFA} and \\texttt{BSTFAfull} functions."
-) %>%  
-  column_spec(2, width = "4.5in")
+  caption = "Required arguments for the <code>BSTFA</code> and <code>BSTFAfull</code> functions."
+) %>%
+  column_spec(2, width = "75%")
 ```
 
 The `BSTFA` and `BSTFAfull` functions are demonstrated below. Additional Markov-chain Monte Carlo (MCMC) arguments such as `iters`, `thin`, and `burn` have default values, but they can be specified as in any Bayesian model to control the number of posterior draws. Although the `BSTFA` function is much faster than the fully-parameterized `BSTFAfull` function, it is still an MCMC with many parameters and will need many draws to fully represent the posterior distributions.  Except for the model comparison figures (where plots were created outside the vignette), for the sake of keeping the vignette's compile time short, we use a data set in the package called `out.sim` which is output from the `BSTFA` function on a simulated data set and is included in the package. 
@@ -106,7 +114,7 @@ The `BSTFA` and `BSTFAfull` functions are demonstrated below. Additional Markov-
 #The out.sim data set is created by the script data-raw/out.sim.R in the package source.
 #The script simulates data on a 20 by 20 grid and fits the model as shown below.
 out.sim <- BSTFA(ymat=ymat, dates=dates, coords=coordsmat,
-                 iters=1000, thin=2, save.missing=FALSE,
+                 iters=1000, thin=2,
                  factors.fixed=c(33, 31, 7, 49), verbose=FALSE)
 ```
 
@@ -135,13 +143,13 @@ data(out.sim)
 
 ### Understanding Output {#subsubsec-output}
 
-The `BSTFA` and `BSTFAfull` functions return a list object. It should be noted that a user can use all functions within the `BSTFA` package without understanding or using the specific output. We provide these additional details for more in-depth analyses and summaries. Most objects contained in the list are self-explanatory. A few, however, warrant further explanation. 
+The `BSTFA` and `BSTFAfull` functions return an object of class `bstfa`, which comes with methods for the most common inference tasks: `print()` for a compact summary of the fit, `summary()` and `coef()` for posterior summaries of the interpretable parameters, `fitted()`, `residuals()`, `sigma()`, `logLik()`, and `deviance()` for fit assessment, `predict()` for interpolation, `simulate()` for posterior predictive simulation, and `plot()` for visualization. It should be noted that a user can use all functions within the `BSTFA` package without understanding or using the internal structure of the object. We provide these additional details for more in-depth analyses and summaries. Most objects contained in the object are self-explanatory. A few, however, warrant further explanation. 
 
-- Each object that is a parameter (i.e., `beta`) is an MCMC object from the `coda` package [@codapackage] with number of rows equal to the number of MCMC draws. Rather than indexing the list directly, use `get_draws(out, "beta")` to extract a parameter, `get_loadings()` and `get_factors()` for posterior summaries of the loadings and factors, `get_data()` for the observed data and dimensions, `get_settings()` for the model configuration, and `get_basis()` for the basis matrices.
+- Each object that is a parameter (i.e., `beta`) is an MCMC object from the `coda` package [@codapackage] with number of rows equal to the number of MCMC draws. Rather than indexing the object directly, use `get_draws(out, "beta")` to extract a parameter, `get_loadings()` and `get_factors()` for posterior summaries of the loadings and factors, `get_data()` for the observed data and dimensions, `get_settings()` for the model configuration, and `get_basis()` for the basis matrices.
 
 - `time.data` is a matrix with number of rows equal to `iters` and columns indicating the computation time (in seconds) for the given parameter on that given iteration. It is `NULL` unless `save.time = TRUE`. This is the object used to create the `compute_summary` mentioned in Section \@ref(subsec-speed).
 
-- `y.missing` is a matrix with number of rows equal to the number of missing data points in `ymat` and number of columns equal to the number of MCMC draws. These are posterior draws from relevant distributions of the missing values of `ymat`. If `save.missing=FALSE` in the function, this will be `NA`.
+- `y.missing` is a matrix with number of rows equal to the number of missing data points in `ymat` and number of columns equal to the number of MCMC draws. These are posterior draws from relevant distributions of the missing values of `ymat`. By default (`save.missing=FALSE`), these draws are not stored and `y.missing` is `NA`; posterior imputations of the missing values can instead be obtained with `predict(out, pred.int=TRUE)`.
 
 - `model.matrices` stores all basis function matrices and other useful matrices for calculating $Y$ (more details given in Section \@ref(sec-methods)).
 
@@ -156,7 +164,7 @@ The `BSTFA` and `BSTFAfull` functions return a list object. It should be noted t
 
 ## Interpolation {#subsec-predict}
 
-The `predict()` method for `bstfa` objects takes as its first argument the output from the `BSTFA` or `BSTFAfull` functions. Within the function, posterior samples from relevant parameters are used to interpolate either spatio-temporal processes, $Y(\mathbf{s}, t)$, at observed location $\mathbf{s}$ and time $t$, or for, $Y(\mathbf{s^*}, t)$, at $\textit{unobserved}$ location $\mathbf{s^*}$ and time $t$. The `newdata` argument takes either a location number (corresponding to the appropriate column of your `ymat` argument) for estimation at an observed location, or a matrix of coordinate values if interpolating to a new location. 
+The `predict()` method for `bstfa` objects takes as its first argument the output from the `BSTFA` or `BSTFAfull` functions. Within the function, posterior samples from relevant parameters are used to interpolate either spatio-temporal processes, $Y(\mathbf{s}, t)$, at observed location $\mathbf{s}$ and time $t$, or for, $Y(\mathbf{s^*}, t)$, at *unobserved* location $\mathbf{s^*}$ and time $t$. The `newdata` argument takes either a location number (corresponding to the appropriate column of your `ymat` argument) for estimation at an observed location, or a matrix of coordinate values if interpolating to a new location. 
 
 If the argument `type` is set to `"all"`, the function will return draws of $Y(\mathbf{s}, t)\text{ } \forall \text{ } t$ for each saved draw of the parameters. `type` can also be set to `"mean"`, `"median"`, `"ub"` (upper bound), or `"lb"` (lower bound). The option `pred.int` controls whether the calculated uncertainty is a prediction interval (`pred.int == TRUE`) or a credible interval (`pred.int == FALSE`; default value).
 
@@ -171,7 +179,7 @@ preds = predict(out.sim,
                      ci.level=c(0.025,0.975))
 ```
 
-The code below sets `type == "mean"` and returns a $T \times 1$ vector containing the posterior $\textit{mean}$ of $Y(\mathbf{s}, t) \text{ } \forall \text{ } t$.
+The code below sets `type == "mean"` and returns a $T \times 1$ vector containing the posterior *mean* of $Y(\mathbf{s}, t) \text{ } \forall \text{ } t$.
 
 ```{r plotpredobs, eval=F}
 loc = 1
@@ -180,7 +188,7 @@ preds = predict(out.sim,
                      type='mean')
 ```
 
-The code below provides posterior predictive draws for temperatures at an $\textit{unobserved}$ location by setting the `location` argument to a matrix of coordinate values. In this case, we consider a city without a monitor, Torrey, Utah (near Loa), with longitude 111.41$^\circ$ W and latitude 38.29$^\circ$ N.
+The code below provides posterior predictive draws for temperatures at an *unobserved* location by setting the `location` argument to a matrix of coordinate values. In this case, we consider a city without a monitor, Torrey, Utah (near Loa), with longitude 111.41$^\circ$ W and latitude 38.29$^\circ$ N.
 
 ```{r plotpred, eval=F}
 loc = matrix(c(0.89, 0.21), nrow=1, ncol=2) #Coordinates close to Location 1
@@ -191,9 +199,9 @@ preds_new = predict(out.sim,
                          ci.level=c(0.025,0.975))
 ```
 
-The `plot()` method with `type = 'location'` (which calls `plot_location`) takes similar arguments as `predict()`, with the addition of a few extra plotting arguments. `xrange` defines the time points $\{t: t \in \mathcal{T}\}$ at which the posterior estimates are plotted, with default value `NULL` indicating to plot on all of $\mathcal{T}$. `truth` (default value `FALSE`) will plot the observed data along with the estimates if `location` comes from the data set. `uncertainty` (default value `TRUE`) indicates whether to include a posterior predictive interval (`pred.int==TRUE`) or a credible interval (`pred.int==FALSE`).
+The `plot()` method with `type = 'location'` takes similar arguments as `predict()`, with the addition of a few extra plotting arguments. `xrange` defines the time points $\{t: t \in \mathcal{T}\}$ at which the posterior estimates are plotted, with default value `NULL` indicating to plot on all of $\mathcal{T}$. `truth` (default value `FALSE`) will plot the observed data along with the estimates if `location` comes from the data set. `uncertainty` (default value `TRUE`) indicates whether to include a posterior predictive interval (`pred.int==TRUE`) or a credible interval (`pred.int==FALSE`).
 
-Below is an example of code used to plot the posterior mean temperature values (black line) at an observed location (Location 1) with 95\% posterior credible bounds (gray bands), and observed measurements (gray circles). Figure \@ref(fig:fig-location) provides the plot.  Notice that the posterior mean (black line) closely follows the pattern of the observed data, but, as expected due to basis smoothing, is more smooth than the observed data. Increasing the number of bases will decrease the smoothness (but increase computation time).
+Below is an example of code used to plot the posterior mean temperature values (black line) at an observed location (Location 1) with 95% posterior credible bounds (gray bands), and observed measurements (gray circles). Figure \@ref(fig:fig-location) provides the plot.  Notice that the posterior mean (black line) closely follows the pattern of the observed data, but, as expected due to basis smoothing, is more smooth than the observed data. Increasing the number of bases will decrease the smoothness (but increase computation time).
 
 ```{r fig-location, fig.cap="Posterior mean temperature values (black line) at an in-sample location (Location 1) with 95% posterior predictive bounds (gray bands), and observed temperature measurements (gray circles).", fig.align="center", fig.height=3.5, fig.width=6}
 loc = 1
@@ -205,7 +213,7 @@ plot(out.sim,
      truth=TRUE)
 ```
 
-Below is an example of code used to plot the estimated posterior mean temperature values at an $\textit{unobserved}$ location near Location 1. Figure \@ref(fig:fig-prediction) provides the plot where again, the black line represents the posterior mean and the gray bands represent the 95\% posterior predictive intervals.  
+Below is an example of code used to plot the estimated posterior mean temperature values at an *unobserved* location near Location 1. Figure \@ref(fig:fig-prediction) provides the plot where again, the black line represents the posterior mean and the gray bands represent the 95% posterior predictive intervals.  
 
 ```{r fig-prediction, fig.cap="Posterior mean temperature values (black line) at an out-of-sample location with 95% posterior predictive bounds (gray bands).", fig.align="center",fig.height=3.5, fig.width=6}
 loc = matrix(c(0.89, 0.74), nrow=1, ncol=2) #Coordinates close to Location 1
@@ -220,32 +228,29 @@ plot(out.sim,
 
 ## Visualization {#subsec-plots}
 
-The `plot()` method for `bstfa` objects handles most plotting, and its `type` argument selects the plot. The older plotting functions (such as `plot_location`) are deprecated but still work. Of course, all of these can be implemented on your own (the output from the `BSTFA` or `BSTFAfull` functions contain all posterior draws and basis function matrices), but these functions exist for quick plotting and visualization of posterior distributions. Some functions use base R for plotting while others use the `ggplot2` package [@wickham2016]. Table \@ref(tab:tab-plotting) below displays a table with each plotting function and a basic description. 
+The `plot()` method for `bstfa` objects handles most plotting, and its `type` argument selects the plot. Of course, all of these can be implemented on your own (the output from the `BSTFA` or `BSTFAfull` functions contain all posterior draws and basis function matrices), but these functions exist for quick plotting and visualization of posterior distributions. Some functions use base R for plotting while others use the `ggplot2` package [@wickham2016]. Table \@ref(tab:tab-plotting) below displays a table with each plotting type and a basic description. 
 
 ```{r tab-plotting, results='asis', label="tab-plotting", echo=FALSE}
 kable(
   data.frame(
-    "Function" = c("\\texttt{plot(type = 'location')}", "\\texttt{plot(type = 'annual')}", "\\texttt{plot(type = 'basic')}", "\\texttt{plot(type = 'map')}", "\\texttt{plot(type = 'factor')}"),
+    "Function" = c("<code>plot(type = 'location')</code>", "<code>plot(type = 'annual')</code>", "<code>plot(type = 'basic')</code>", "<code>plot(type = 'map')</code>", "<code>plot(type = 'factor')</code>"),
     "Description" = c(
-      "Plot estimated response variable at a specific location (either observed or unobserved) for a specified time range. Credible or prediction interval bands for a given probability (default is 95\\%) can be included. Uses base R for plotting.",
-      "Plot the estimated annual seasonal behavior at a specific location (either observed or unobserved). Credible interval bands for a given probability (default is 95\\%) can be included. Uses base R for plotting.", 
-      "Plot the estimated spatially-dependent linear slope or specific factor loading (the user specifies the parameter of interest) at all observed locations. Credible interval bounds for a given probability (default is 95\\%) can also be plotted. Uses \\texttt{ggplot2} for plotting.", 
-      "Plot the interpolated spatially-dependent linear slope or specific factor loading (the user specifies the parameter of interest) on a grid of unobserved locations. Credible interval bounds for a given probability (default is 95\\%) can also be plotted. Contains arguments to import and plot the grid on a map using functions from the \\texttt{sf} package. Uses \\texttt{ggplot2} for plotting.", 
-      "Plot the estimated factors, either individually or all together. Credible interval bands for a given probability (default is 95\\%) can be included. Uses base R for plotting."
+      "Plot estimated response variable at a specific location (either observed or unobserved) for a specified time range. Credible or prediction interval bands for a given probability (default is 95%) can be included. Uses base R for plotting.",
+      "Plot the estimated annual seasonal behavior at a specific location (either observed or unobserved). Credible interval bands for a given probability (default is 95%) can be included. Uses base R for plotting.",
+      "Plot the estimated spatially-dependent linear slope or specific factor loading (the user specifies the parameter of interest) at all observed locations. Credible interval bounds for a given probability (default is 95%) can also be plotted. Uses <code>ggplot2</code> for plotting.",
+      "Plot the interpolated spatially-dependent linear slope or specific factor loading (the user specifies the parameter of interest) on a grid of unobserved locations. Credible interval bounds for a given probability (default is 95%) can also be plotted. Contains arguments to import and plot the grid on a map using functions from the <code>sf</code> package. Uses <code>ggplot2</code> for plotting.",
+      "Plot the estimated factors, either individually or all together. Credible interval bands for a given probability (default is 95%) can be included. Uses base R for plotting."
     ),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Plotting/visualization functions in the \\texttt{BSTFA} package.", 
-  linesep = ""
-) %>%  
-  column_spec(2, width = "4.5in")
+  caption = "Plotting/visualization functions in the <code>BSTFA</code> package."
+) %>%
+  column_spec(2, width = "75%")
 ```
 
-For instance, `plot(type = 'annual')` can plot the estimated annual seasonal behavior at any observed or unobserved location. The code for doing this for an observed location (Location 1) is provided below.  Figure \@ref(fig:fig-season) provides the corresponding plot, where the black line is the posterior mean, the gray band is the 95\% credible interval, and the gray dots are the observations plotted on their day of year. This shows the expected seasonal behavior -- that the temperatures tend to increase in the spring/summer months and decrease in the fall/winter months. 
+For instance, `plot(type = 'annual')` can plot the estimated annual seasonal behavior at any observed or unobserved location. The code for doing this for an observed location (Location 1) is provided below.  Figure \@ref(fig:fig-season) provides the corresponding plot, where the black line is the posterior mean, the gray band is the 95% credible interval, and the gray dots are the observations plotted on their day of year. This shows the expected seasonal behavior -- that the temperatures tend to increase in the spring/summer months and decrease in the fall/winter months. 
 
 ```{r fig-season, fig.cap="Posterior mean annual seasonal behavior (black line) with 95% credible interval (gray band), and observed data (open gray circles) plotted by day of year.", fig.align="center",fig.height=3.5, fig.width=5}
 plot(out.sim,
@@ -254,7 +259,7 @@ plot(out.sim,
      years='one')
 ```
 
-The `plot()` method with `type = 'basic'` (which calls `plot_spatial_param`) can plot the posterior mean of the linear slope or factor loadings at all observed locations. The plot shows the posterior mean; the other summaries (median, lower, and upper bounds) are available only through the function `plot_spatial_param`. The `plot.param` argument can be set either to `"beta"` (slope) or `"lambda"` (loading). If set to `"beta"`, the argument `yearscale` (default is `TRUE`) controls whether the slope estimates are "per year." If set to `"lambda"`, the `loadings` argument indicates which loading to plot. First, we provide an example to plot the estimated linear change in temperature (increase or decrease) across time. Figure \@ref(fig:fig-obsslope) provides the corresponding plot, where the color represents the long-term increasing (positive and red) or decreasing (negative and blue) behavior over the observed time period for the observed locations. Notice that most locations show an average increase in the response variable of between 0 and approximately 0.1 units per year over the simulation time period.
+The `plot()` method with `type = 'basic'` can plot the posterior mean of the linear slope or factor loadings at all observed locations. The `plot.param` argument can be set either to `"beta"` (slope) or `"lambda"` (loading). If set to `"beta"`, the argument `yearscale` (default is `TRUE`) controls whether the slope estimates are "per year." If set to `"lambda"`, the `loadings` argument indicates which loading to plot. First, we provide an example to plot the estimated linear change in temperature (increase or decrease) across time. Figure \@ref(fig:fig-obsslope) provides the corresponding plot, where the color represents the long-term increasing (positive and red) or decreasing (negative and blue) behavior over the observed time period for the observed locations. Notice that most locations show an average increase in the response variable of between 0 and approximately 0.1 units per year over the simulation time period.
 
 ```{r fig-obsslope, fig.align="center", fig.cap="Posterior mean linear change in time (slope) of temperatures at observed locations.", fig.width=3.5, fig.height=3.5}
 plot(out.sim,
@@ -273,7 +278,7 @@ plot(out.sim,
 ```
 
 
-The `plot()` method with `type = 'factor'` plots the estimated temporally-dependent factors either together (setting `together=TRUE`) or separate (setting `together=FALSE` and `factor` to the factor numbers you want to plot). The example code below plots the first factor, the factor that corresponds to the loadings shown in the previous example. Figure \@ref(fig:fig-factorexample2) shows the posterior mean (black line) and 95\% credible intervals (gray band) of the first factor across the simulation time period. Notice how this first factor during the middle of the time series tends to have higher values (values > 0).  This means that after accounting for the constant increase/decrease in temperature across time and the seasonal cycle, locations whose loadings weight positively on this factor saw higher-than-expected response variables during this time period.  
+The `plot()` method with `type = 'factor'` plots the estimated temporally-dependent factors either together (setting `together=TRUE`) or separate (setting `together=FALSE` and `factor` to the factor numbers you want to plot). The example code below plots the first factor, the factor that corresponds to the loadings shown in the previous example. Figure \@ref(fig:fig-factorexample2) shows the posterior mean (black line) and 95% credible intervals (gray band) of the first factor across the simulation time period. Notice how this first factor during the middle of the time series tends to have higher values (values > 0).  This means that after accounting for the constant increase/decrease in temperature across time and the seasonal cycle, locations whose loadings weight positively on this factor saw higher-than-expected response variables during this time period.  
 
 ```{r fig-factorexample2, fig.cap="Posterior mean (black line) and 95% credible interval (gray band) of the first factor across the observed time period.", fig.align="center", fig.height=3.5, fig.width=6}
 plot(out.sim,
@@ -334,30 +339,27 @@ For reference, Table \@ref(tab:tab-computation) compares the number of seconds p
 ```{r tab-computation, results='asis', label="tab-computation", echo=FALSE}
 kable(
   data.frame(
-    "$n$" = seq(100, 500, by=100),
-    "\\texttt{BSTFA}, 8 loading bases" = c(0.016, 0.029, 0.051, 0.082, 0.12), 
-    "\\texttt{BSTFA}, 20 loading bases" = c(0.017, 0.031, 0.05, 0.078, 0.119), 
-    "\\texttt{BSTFA}, 50 loading bases" = c(0.021, 0.036, 0.056, 0.086, 0.126), 
-    "\\texttt{BSTFAfull}" = c(.481, 1.292, 1.693, 2.7, 4.186),
+    "n" = seq(100, 500, by=100),
+    "<code>BSTFA</code>, 8 loading bases" = c(0.016, 0.029, 0.051, 0.082, 0.12),
+    "<code>BSTFA</code>, 20 loading bases" = c(0.017, 0.031, 0.05, 0.078, 0.119),
+    "<code>BSTFA</code>, 50 loading bases" = c(0.021, 0.036, 0.056, 0.086, 0.126),
+    "<code>BSTFAfull</code>" = c(.481, 1.292, 1.693, 2.7, 4.186),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Computation time in seconds per MCMC iteration for simulated data with $n$ locations (first column) and $T=300$ time points fit with the \\texttt{BSTFA} function for different number of Fourier bases for the loadings (8, 20, and 50, indicated by the 2nd, 3rd, and 4th columns) all with $R_t = 60$ Fourier bases for the factors, compared to the \\texttt{BSTFAfull} function (last column).",
-  linesep = ""
+  caption = "Computation time in seconds per MCMC iteration for simulated data with n locations (first column) and T = 300 time points fit with the <code>BSTFA</code> function for different number of Fourier bases for the loadings (8, 20, and 50, indicated by the 2nd, 3rd, and 4th columns) all with Rt = 60 Fourier bases for the factors, compared to the <code>BSTFAfull</code> function (last column)."
 )
 ```
 
 
 Figures \@ref(fig:fig-load3) and \@ref(fig:fig-factor2) illustrate that there is a tradeoff between computation speed and smoothness; that is, computation time is reduced at the cost of over-smoothing. The `BSTFAfull` returns fine-grain estimates with a high computational burden, while `BSTFA` provides a smooth representation of the process in a fraction of the time. Figure \@ref(fig:fig-load3) compares the estimates for the third loading from both the `BSTFAfull` (left) and `BSTFA` functions with 8 (center) and 6 (right) spatial bases on the loadings. The loading plot for `BSTFAfull` was fit with `fine=50` to save on computation time while the two `BSTFA` loading plots were fit with `fine=100`. Figure \@ref(fig:fig-factor2) compares the factor estimates from `BSTFAfull` (left) and `BSTFA` with 200 (center) and 126 (right) temporal bases on the factors. For both the loadings and the factors, the estimates computed by `BSTFAfull` and `BSTFA` display similar patterns, but the computationally-efficient `BSTFA` estimates are smoother spatially and temporally.
 
-```{r fig-load3, fig.cap="Comparison of estimated loadings for factor 3 using BSTFAfull (left), BSTFA with 8 spatial bases (center), and BSTFA with 6 spatial bases (right).", out.width="6.5in", echo=F, fig.align="center"}
+```{r fig-load3, fig.cap="Comparison of estimated loadings for factor 3 using BSTFAfull (left), BSTFA with 8 spatial bases (center), and BSTFA with 6 spatial bases (right).", out.width="95%", echo=F, fig.align="center"}
 knitr::include_graphics("loading_comparison3.png")
 ```
 
-```{r fig-factor2, fig.cap="Comparison of estimated factors for factor 2 using BSTFAfull (left), BSTFA with 200 temporal bases (center), and BSTFA with 126 bases (right).", out.width="6.5in", echo=F, fig.align="center"}
+```{r fig-factor2, fig.cap="Comparison of estimated factors for factor 2 using BSTFAfull (left), BSTFA with 200 temporal bases (center), and BSTFA with 126 bases (right).", out.width="95%", echo=F, fig.align="center"}
 knitr::include_graphics("factor_comparison2.png")
 ```
 
@@ -404,24 +406,22 @@ where $\phi$ is the rate parameter of the gamma distribution. Table \@ref(tab:ta
 ```{r tab-linear, results='asis', label="tab-linear", echo=FALSE}
 kable(
   data.frame(
-    "Argument" = c("\\texttt{linear}", "\\texttt{beta}", "\\texttt{alpha.prec}", "\\texttt{tau2.gamma}", "\\texttt{tau2.phi}"),
-    "Default Value" = c("\\texttt{TRUE}", "\\texttt{NULL}", "\\texttt{1e-5}", "\\texttt{2}", "\\texttt{1e-7}"),
+    "Argument" = c("<code>linear</code>", "<code>beta</code>", "<code>alpha.prec</code>", "<code>tau2.gamma</code>", "<code>tau2.phi</code>"),
+    "Default Value" = c("<code>TRUE</code>", "<code>NULL</code>", "<code>1e-5</code>", "<code>2</code>", "<code>1e-7</code>"),
     "Description" = c(
       "TRUE/FALSE value indicating whether the linear component is included in the model.",
-      "Vector of starting values for $\\boldsymbol{\\beta}$ of length $n \\times 1$; if none is supplied, realistic starting values are calculated.",
-      "Value on the diagonal of the precision matrix $\\mathbf{A}$.",
-      "Value of the shape parameter, $\\gamma$, for the prior of the variance, $\\tau^2_\\beta$.",
-      "Value of the rate parameter, $\\phi$, for the prior of the variance, $\\tau^2_\\beta$."
+      "Vector of starting values for β of length n × 1; if none is supplied, realistic starting values are calculated.",
+      "Value on the diagonal of the precision matrix A.",
+      "Value of the shape parameter, γ, for the prior of the variance, τ²_β.",
+      "Value of the rate parameter, φ, for the prior of the variance, τ²_β."
     ),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Arguments to \\texttt{BSTFA} and \\texttt{BSTFAfull} associated with the linear component."
-) %>%  
-  column_spec(3, width = "4in")
+  caption = "Arguments to <code>BSTFA</code> and <code>BSTFAfull</code> associated with the linear component."
+) %>%
+  column_spec(3, width = "55%")
 ```
 
 ### Seasonal Component
@@ -439,21 +439,19 @@ where $\mathbf{B}_{\xi_j}$ is an $n \times b_{\xi_j}$ matrix of basis functions 
 ```{r tab-seasonal, results='asis', label="tab-seasonal", echo=FALSE}
 kable(
   data.frame(
-    "Argument" = c("\\texttt{seasonal}", "\\texttt{xi}", "\\texttt{n.seasn.knots}"),
-    "Default Value" = c("\\texttt{TRUE}", "\\texttt{NULL}", "\\texttt{7}"),
+    "Argument" = c("<code>seasonal</code>", "<code>xi</code>", "<code>n.seasn.knots</code>"),
+    "Default Value" = c("<code>TRUE</code>", "<code>NULL</code>", "<code>7</code>"),
     "Description" = c(
       "TRUE/FALSE value indicating whether the seasonal component should be included in the model.",
-      "Vector of starting values for $\\boldsymbol{\\xi}$ of length $un \\times 1$; if none is supplied, realistic starting values are calculated.",
-      "Value representing the value of $u$, the number of circular B-spline knots."),
+      "Vector of starting values for ξ of length un × 1; if none is supplied, realistic starting values are calculated.",
+      "Value representing the value of u, the number of circular B-spline knots."),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Arguments to \\texttt{BSTFA} and \\texttt{BSTFAfull} associated with the seasonal component."
-) %>%  
-  column_spec(3, width = "4in")
+  caption = "Arguments to <code>BSTFA</code> and <code>BSTFAfull</code> associated with the seasonal component."
+) %>%
+  column_spec(3, width = "55%")
 ```
 
 ### Factor Analysis Component {#subsubsec-fa}
@@ -466,26 +464,23 @@ Let $L$ represents the number of factors so that $\mathbf{f}(t)$ is an $L \times
 ```{r tab-factorcomp, results='asis', label="tab-factorcomp", echo=FALSE}
 kable(
   data.frame(
-    "Argument" = c("\\texttt{factors}", "\\texttt{Fmat}", "\\texttt{Lambda}", "\\texttt{factors.fixed}", "\\texttt{n.factors}", "\\texttt{plot.factors}"),
-    "Default Value" = c("\\texttt{TRUE}", "\\texttt{NULL}", "\\texttt{NULL}", "\\texttt{NULL}", "\\texttt{min(4, ceiling(ncol(ymat)/20))}", "\\texttt{FALSE}"),
+    "Argument" = c("<code>factors</code>", "<code>Fmat</code>", "<code>Lambda</code>", "<code>factors.fixed</code>", "<code>n.factors</code>", "<code>plot.factors</code>"),
+    "Default Value" = c("<code>TRUE</code>", "<code>NULL</code>", "<code>NULL</code>", "<code>NULL</code>", "<code>min(4, ceiling(ncol(ymat)/20))</code>", "<code>FALSE</code>"),
     "Description" = c(
       "TRUE/FALSE value indicating whether the factor analysis component should be included in the model.",
-      "Matrix of starting values for $\\mathbf{F}$ of dimension $T \\times L$; if none is supplied, realistic starting values are calculated.",
-      "Matrix of starting values for $\\boldsymbol{\\Lambda}$ of dimension $n \\times L$; if none is supplied, realistic starting values are calculated.", 
-      "Vector of indices (representing specific columns of \\texttt{ymat}) indicating locations to fix for the factors. If no vector is supplied, fixed factor locations are optimally chosen according to distance and amount of non-missing data. If this vector is supplied, \\texttt{n.factors = length(factors.fixed)}.", 
-      "Number of factors to fit. If the number of locations is greater than 80, the function will always fit 4 factors unless otherwise specified in the \\texttt{factors.fixed} argument.",
+      "Matrix of starting values for F of dimension T × L; if none is supplied, realistic starting values are calculated.",
+      "Matrix of starting values for Λ of dimension n × L; if none is supplied, realistic starting values are calculated.",
+      "Vector of indices (representing specific columns of <code>ymat</code>) indicating locations to fix for the factors. If no vector is supplied, fixed factor locations are optimally chosen according to distance and amount of non-missing data. If this vector is supplied, <code>n.factors = length(factors.fixed)</code>.",
+      "Number of factors to fit. If the number of locations is greater than 80, the function will always fit 4 factors unless otherwise specified in the <code>factors.fixed</code> argument.",
       "TRUE/FALSE value indicating whether to provide a base R plot of the fixed factor locations."),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Arguments to \\texttt{BSTFA} and \\texttt{BSTFAfull} associated with the factor analysis component.",
-  linesep = ""
-) %>%  
-  column_spec(2, width = "1.7in") %>%
-  column_spec(3, width="3in")
+  caption = "Arguments to <code>BSTFA</code> and <code>BSTFAfull</code> associated with the factor analysis component."
+) %>%
+  column_spec(2, width = "18%") %>%
+  column_spec(3, width = "45%")
 ```
 
 
@@ -500,22 +495,20 @@ where $\phi_\sigma$ is the rate parameter of the gamma distribution. Table \@ref
 ```{r tab-resid, results='asis', label="tab-resid", echo=FALSE}
 kable(
   data.frame(
-    "Argument" = c("\\texttt{sig2}", "\\texttt{sig2.gamma}", "\\texttt{sig2.phi}"),
-    "Default Value" = c("\\texttt{NULL}", "\\texttt{2}", "\\texttt{1e-5}"),
+    "Argument" = c("<code>sig2</code>", "<code>sig2.gamma</code>", "<code>sig2.phi</code>"),
+    "Default Value" = c("<code>NULL</code>", "<code>2</code>", "<code>1e-5</code>"),
     "Description" = c(
-      "A starting value for $\\sigma^2$; if none is supplied, the starting value will be the variance of the non-missing values of \\texttt{ymat}.",
-      "Value of the shape parameter, $\\gamma_\\sigma$, for the prior of the residual variance, $\\sigma^2$.",
-      "Value of the rate parameter, $\\phi_\\sigma$, for the prior of the overall residual variance, $\\sigma^2$."
+      "A starting value for σ²; if none is supplied, the starting value will be the variance of the non-missing values of <code>ymat</code>.",
+      "Value of the shape parameter, γ_σ, for the prior of the residual variance, σ².",
+      "Value of the rate parameter, φ_σ, for the prior of the overall residual variance, σ²."
     ),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Arguments to \\texttt{BSTFA} and \\texttt{BSTFAfull} associated with the residual."
-) %>%  
-  column_spec(3, width = "4in")
+  caption = "Arguments to <code>BSTFA</code> and <code>BSTFAfull</code> associated with the residual."
+) %>%
+  column_spec(3, width = "55%")
 ```
 
 ## Basis Functions {#subsec-basis}
@@ -614,32 +607,29 @@ Once again, the hyperparameters for the variance take the same argument values a
 ```{r tab-bases, results='asis', label="tab-bases", echo=FALSE}
 kable(
   data.frame(
-    "Argument" = c("\\texttt{spatial.style}", "\\texttt{n.spatial.bases}", "\\texttt{load.style}", "\\texttt{n.load.bases}", "\\texttt{freq.lon}", "\\texttt{freq.lat}", "\\texttt{n.temp.bases}", "\\texttt{freq.temp}", "\\texttt{knot.levels}", "\\texttt{max.knot.dist}", "\\texttt{premade.knots}", "\\texttt{plot.knots}"),
-    "Default Value" = c("\\texttt{'eigen'}", "\\texttt{min(10, ceiling(n.locs/3))}", "\\texttt{'eigen'}", "\\texttt{4}", "\\texttt{2*diff(range(coords[,1]))}", "\\texttt{2*diff(range(coords[,2]))}", "\\texttt{floor(0.1*n.times)}, minus 1 if odd", "\\texttt{n.times}", "\\texttt{2}", "\\texttt{mean(dist(coords))}", "\\texttt{NULL}", "\\texttt{FALSE}"),
+    "Argument" = c("<code>spatial.style</code>", "<code>n.spatial.bases</code>", "<code>load.style</code>", "<code>n.load.bases</code>", "<code>freq.lon</code>", "<code>freq.lat</code>", "<code>n.temp.bases</code>", "<code>freq.temp</code>", "<code>knot.levels</code>", "<code>max.knot.dist</code>", "<code>premade.knots</code>", "<code>plot.knots</code>"),
+    "Default Value" = c("<code>'eigen'</code>", "<code>min(10, ceiling(n.locs/3))</code>", "<code>'eigen'</code>", "<code>4</code>", "<code>2*diff(range(coords[,1]))</code>", "<code>2*diff(range(coords[,2]))</code>", "<code>floor(0.1*n.times)</code>, minus 1 if odd", "<code>n.times</code>", "<code>2</code>", "<code>mean(dist(coords))</code>", "<code>NULL</code>", "<code>FALSE</code>"),
     "Description" = c(
-      "Indicates which type of basis functions to use for the linear and seasonal components. The default is \\texttt{'eigen'}, which uses eigenvectors of an exponential spatial correlation matrix. Other values accepted are \\texttt{'fourier'} (for Fourier bases), \\texttt{'grid'} (for multiresolution bisquare bases), and \\texttt{'tps'} (for thin-plate splines).",
-      "Number of basis functions to use for the linear and seasonal components. For eigen and Fourier bases, this value is $R_s$. For bisquare bases, this value is ignored. For thin-plate spline bases, the number of bases is \\texttt{floor(sqrt(n.spatial.bases))\\^2} to create an even grid.", 
-      "The same as \\texttt{spatial.style} but for the factor loadings.  This does not have to be the same bases as \\texttt{spatial.style}.", 
-      "The same as \\texttt{n.spatial.bases} but for the factor loadings.  This does not have to be the same vvalue as \\texttt{n.spatial.bases}.",
-      "Spatial range parameter for the eigenvalue bases ($\\phi$).  For the Fourier bases, this is the frequency for longitude ($f_{s_{[1]}}$; or, if using other coordinate system, the first coordinate value). Default value is two times the range of the longitude coordinates. If not using \\texttt{'eigen'} or \\texttt{'fourier'}, this argument is not used.", 
-      "Same as \\texttt{freq.lon} for the Fourier bases but for latitude (or the second coordinate value).", 
-      "Number of Fourier basis functions to use for the temporally-dependent factors. This value is $R_t$. The default value is 10\\% of \\texttt{n.times}, rounded down to an even number.", 
-      "Frequency of the Fourier bases functions for the temporally-dependent factors. This value is $f_t$. Default value is $T$ (\\texttt{n.times}).",
+      "Indicates which type of basis functions to use for the linear and seasonal components. The default is <code>'eigen'</code>, which uses eigenvectors of an exponential spatial correlation matrix. Other values accepted are <code>'fourier'</code> (for Fourier bases), <code>'grid'</code> (for multiresolution bisquare bases), and <code>'tps'</code> (for thin-plate splines).",
+      "Number of basis functions to use for the linear and seasonal components. For eigen and Fourier bases, this value is Rs. For bisquare bases, this value is ignored. For thin-plate spline bases, the number of bases is <code>floor(sqrt(n.spatial.bases))^2</code> to create an even grid.",
+      "The same as <code>spatial.style</code> but for the factor loadings.  This does not have to be the same bases as <code>spatial.style</code>.",
+      "The same as <code>n.spatial.bases</code> but for the factor loadings.  This does not have to be the same value as <code>n.spatial.bases</code>.",
+      "Spatial range parameter for the eigenvalue bases (φ).  For the Fourier bases, this is the frequency for longitude (or, if using another coordinate system, the first coordinate value). Default value is two times the range of the longitude coordinates. If not using <code>'eigen'</code> or <code>'fourier'</code>, this argument is not used.",
+      "Same as <code>freq.lon</code> for the Fourier bases but for latitude (or the second coordinate value).",
+      "Number of Fourier basis functions to use for the temporally-dependent factors. This value is Rt. The default value is 10% of <code>n.times</code>, rounded down to an even number.",
+      "Frequency of the Fourier bases functions for the temporally-dependent factors. This value is f_t. Default value is T (<code>n.times</code>).",
       "The number of resolutions when using the bisquare basis functions. If not using bisquare bases, this argument is not used.",
       "The distance beyond which a location is considered 'too far' from a knot, meaning its basis function value associated with that knot evaluates to zero. If not using bisquare bases, this argument is not used.",
-      "A list of coordinates containing pre-specified knots. Each element of the list is a resolution. Each resolution should have the same number of columns as \\texttt{coords}. If not using bisquare bases, this argument is not used.",
-      "TRUE/FALSE value indicating whether to provide a base R plot of the knot resolutions overlaid on top of the given \\texttt{coords}. If not using bisquare bases, this argument is not used."
+      "A list of coordinates containing pre-specified knots. Each element of the list is a resolution. Each resolution should have the same number of columns as <code>coords</code>. If not using bisquare bases, this argument is not used.",
+      "TRUE/FALSE value indicating whether to provide a base R plot of the knot resolutions overlaid on top of the given <code>coords</code>. If not using bisquare bases, this argument is not used."
     ),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Arguments to \\texttt{BSTFA} and \\texttt{BSTFAfull} associated with basis functions used for various components of the model.", 
-  linesep = ""
-) %>%  
-  column_spec(3, width = "3in")
+  caption = "Arguments to <code>BSTFA</code> and <code>BSTFAfull</code> associated with basis functions used for various components of the model."
+) %>%
+  column_spec(3, width = "50%")
 ```
 
 # Useful Features {#sec-features}
@@ -684,7 +674,7 @@ m = ggplot() +
   ylab("")
 ```
 
-```{r fig-dataplot, echo=FALSE, fig.cap="Plot of Utah showing locations of fixed factors (in red) and all locations (in black).", fig.align="center", fig.width=3, eval=FALSE}
+```{r fig-dataplot, echo=FALSE, fig.cap="Plot of Utah showing locations of fixed factors (in red) and all locations (in black).", fig.align="center", fig.width=3}
 m
 ```
 
@@ -717,7 +707,7 @@ out <- BSTFA(ymat=utahDataList$TemperatureVals,
 
 ### Bisquare Bases
 
-As described in Table 2.5, multiple arguments to `BSTFA` and `BSTFAfull` are used only for bisquare bases. The argument given to `spatial.style` or `load.style` to use these basis functions is `'grid'`. The `knot.levels` argument indicates how many resolutions of knots to create, where the $r^{th}$ resolution uses $2^{2r}$ bases distributed evenly in a square grid across the coordinates of the data. Setting `plot.knots=TRUE` outputs a plot of knots in all resolutions.  The code below shows how to use this version of bases in the `BSTFA` function for two resolutions of knots and the data locations for the Utah temperature data.  Using `plot.knots=TRUE` will provide a plot of the locations of the knots.
+As described in Table \@ref(tab:tab-bases), multiple arguments to `BSTFA` and `BSTFAfull` are used only for bisquare bases. The argument given to `spatial.style` or `load.style` to use these basis functions is `'grid'`. The `knot.levels` argument indicates how many resolutions of knots to create, where the $r^{th}$ resolution uses $2^{2r}$ bases distributed evenly in a square grid across the coordinates of the data. Setting `plot.knots=TRUE` outputs a plot of knots in all resolutions.  The code below shows how to use this version of bases in the `BSTFA` function for two resolutions of knots and the data locations for the Utah temperature data.  Using `plot.knots=TRUE` will provide a plot of the locations of the knots.
 
 ```{r fig-plottingknots, fig.cap="Location of the observed data (open black circles) and the bisquare bases knots for resolution 1 (red dots) and resolution 2 (green dots) for default knot locations.", fig.width=4, fig.height=4, fig.align="center", eval=F}
 bstfa.plot_knots = BSTFA(ymat=utahDataList$TemperatureVals,
@@ -787,25 +777,21 @@ loo::waic(t(loglik))
 loo::loo(t(loglik), r_eff=reff)
 ```
 
-Table \@ref(tab:tab-waic) compares the WAIC and LOO-CV for 12 different models fit to the full Utah temperature data. In each instance, the number of spatial bases is the same for both the linear/seasonal components and the factor analysis component -- that is, `n.spatial.bases` = `n.load.bases`. The number of temporal bases is the `n.temp.bases` argument; 126 is the default for the Utah data (10\% of $T$). 
+Table \@ref(tab:tab-waic) compares the WAIC and LOO-CV for 12 different models fit to the full Utah temperature data. In each instance, the number of spatial bases is the same for both the linear/seasonal components and the factor analysis component -- that is, `n.spatial.bases` = `n.load.bases`. The number of temporal bases is the `n.temp.bases` argument; 126 is the default for the Utah data (10% of $T$). 
 
 ```{r tab-waic, results='asis', label="tab-waic", echo=FALSE}
 kable(
   data.frame(
     "Type" = rep(rep(c("Fourier", "Bisquare", "TPS"), each=2), 2),
-    "\\# of Spatial Bases" = rep(c(8, 16, "4 (1-level)", "20 (2-levels)", 9, 16), 2),
-    "\\# of Temporal Bases" = rep(c(126, 200), each=6), 
-  "LOO-CV" = c(202.7, 203.2, 203.4, 203.6, "\\textbf{202.6}", 203.2, 204.6, 205.7, 204.7, 203.9, 205.2, 204.8),
-  "WAIC" = c(195.8, 195.4, 195.4, 195.3, 195.7, 195.6, 191.6, "\\textbf{191.4}", 191.6, 191.9, 191.7, 191.8),
+    "# of Spatial Bases" = rep(c(8, 16, "4 (1-level)", "20 (2-levels)", 9, 16), 2),
+    "# of Temporal Bases" = rep(c(126, 200), each=6),
+  "LOO-CV" = c(202.7, 203.2, 203.4, 203.6, "<strong>202.6</strong>", 203.2, 204.6, 205.7, 204.7, 203.9, 205.2, 204.8),
+  "WAIC" = c(195.8, 195.4, 195.4, 195.3, 195.7, 195.6, 191.6, "<strong>191.4</strong>", 191.6, 191.9, 191.7, 191.8),
     check.names = FALSE
   ),
-  format = 'latex',
-  booktabs = TRUE,
+  format = 'html',
   escape = FALSE,
-  longtable = FALSE,
-  caption = "Summary of model performance diagnostics, LOO-CV and WAIC, for different basis functions.",
-  align="c",
-  linesep = ""
+  caption = "Summary of model performance diagnostics, LOO-CV and WAIC, for different basis functions."
 )
 ```
 
@@ -813,7 +799,7 @@ Notice that in this case, the choice of spatial basis function does not matter m
 
 In addition to model diagnostics, it's also important to visually assess estimates using the different basis functions and other settings. For instance, this can be done by fitting a model with each basis function and estimating the linear slope and loadings using `plot()` with `type = 'map'`, as demonstrated in Section \@ref(subsec-plots). Figure \@ref(fig:fig-basiscompare) shows three estimates of the second loading (based on the "East" factor for fixed loading Moab, Utah) when the loadings are fit with Fourier bases (using default values for frequency), bisquare bases, and thin-plate spline bases. The estimates for the different basis functions look quite different; this is partly because the corresponding estimated factors are different.
 
-```{r fig-basiscompare, fig.cap="Posterior mean estimates of the second loading for different style of spatial bases: Fourier (left), bisquare (center), and thin-plate spline (right).", out.width="6.5in", echo=F}
+```{r fig-basiscompare, fig.cap="Posterior mean estimates of the second loading for different style of spatial bases: Fourier (left), bisquare (center), and thin-plate spline (right).", out.width="95%", echo=F}
 knitr::include_graphics("basis_comparison3.png")
 ```
 

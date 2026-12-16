@@ -11,7 +11,6 @@ License: GPL (>= 2)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
-BuildVignettes: false
 Depends: 
     R (>= 3.5)
 LinkingTo: Rcpp, RcppArmadillo
